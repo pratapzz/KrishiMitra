@@ -1,0 +1,165 @@
+:root{--ink:#182d36;--glass:#ffffffe0;--meadow:radial-gradient(ellipse at 12% 90%,#fffdb2 0%,transparent 56%),radial-gradient(ellipse at 98% 2%,#62baf6 0%,transparent 67%),linear-gradient(155deg,#a7ddd5,#daefbd 64%,#c3eee0)}
+.meadow-entry,.meadow-login,.farm-shell[data-screen="home"]{background:var(--meadow);background-attachment:fixed;color:var(--ink);isolation:isolate}
+.meadow-entry:before,.meadow-login:before,.farm-shell[data-screen="home"]:before{content:"";position:fixed;inset:0;pointer-events:none;background:url('/meadow/pattern.svg') repeat;opacity:.61;z-index:-1}
+.meadow-entry{min-height:100svh;display:grid;place-items:center;padding:24px}
+.farmer-poster{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;text-shadow:0 2px 10px #16435952}
+.farmer-poster p{font-size:clamp(17px,2vw,22px);font-weight:620;letter-spacing:.05em}
+.farmer-poster :is(h1,h2){font-size:clamp(38px,6vw,72px);line-height:1.1;letter-spacing:-.055em;text-transform:uppercase;font-weight:950}
+.farmer-poster img{height:min(60svh,570px);width:100%;object-fit:contain;margin:12px 0 18px;filter:drop-shadow(0 12px 8px #25463124)}
+.meadow-login .login-panel{background:#ffffffbc;backdrop-filter:blur(18px);box-shadow:0 18px 68px #225e5630}
+.meadow-login .login-panel:before{background:linear-gradient(#ffffff12,#fffbca55),url(/meadow/farm.svg) center 56%/cover;height:129px}
+.meadow-login .account-primary,.sun-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:51px;background:#ffca53;color:#202f35;border-radius:99px;padding:12px 28px;font-size:16px;font-weight:720;text-shadow:none;box-shadow:0 7px 18px #ae742326}
+.meadow-login .account-primary:disabled{background:white}
+.farm-shell[data-screen="home"]>header{position:relative;background:none;border:0;z-index:2}
+.farm-shell[data-screen="home"]>header>div{max-width:1050px;padding:18px 24px 0}
+.farm-shell[data-screen="home"]>header p{display:none}
+.farm-shell[data-screen="home"]>header h1{color:var(--ink);font-weight:800;letter-spacing:-.04em}
+.farm-shell[data-screen="home"] .header-controls{background:#ffffff70;border-color:#ffffff69;box-shadow:none}
+.header-controls .settings-wheel{background:transparent;color:var(--ink)}
+.farm-shell[data-screen="home"]>main{max-width:1050px;padding:16px 24px 124px}
+.meadow{display:grid;grid-template-columns:minmax(0, .86fr) minmax(0,1.14fr);align-items:start;gap:clamp(26px,6vw,90px);font-size:15px}
+.meadow-main,.meadow-welcome{min-width:0}
+.meadow-welcome{position:sticky;top:22px;background:var(--meadow);border:1px solid #ffffff87;border-radius:44px;padding:22px;box-shadow:0 18px 60px #35687b1c}
+.meadow-welcome .farmer-poster{padding-top:22px}
+.meadow-welcome .farmer-poster h2{font-size:clamp(32px,4vw,51px)}
+.meadow-welcome .farmer-poster p{font-size:17px}
+.meadow-welcome .farmer-poster img{height:clamp(278px,44svh,420px)}
+.meadow-top,.meadow-heading,.today-line,.weather-meta,.sky-reading,.sky-tip,.field-note strong,.meadow-shortcuts{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meadow-user{display:flex;align-items:center;text-align:right;gap:11px;max-width:80%;line-height:1.25}
+.meadow-user>span{min-width:0}
+.meadow-user strong{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meadow-user img{height:48px;width:48px;border:2px solid #ffffffbf;background:#81cafd;border-radius:50%;object-fit:cover;object-position:50% 0;flex-shrink:0;clip-path:circle(50%)}
+.circle-action,.meadow-heading>div button{display:inline-grid;place-items:center;height:42px;width:42px;border-radius:50%;background:#ffffff71;position:relative}
+.bell i{width:10px;height:10px;border-radius:50%;background:#ee604f;border:2px solid white;position:absolute;right:9px;top:8px}
+.meadow-reminders{margin:12px 0;padding:18px}
+.meadow-reminders p{display:flex;gap:8px;font-size:14px;margin-top:10px}
+.meadow-heading{margin:0 0 11px}
+.meadow-heading h2{font-size:clamp(19px,2vw,23px);font-weight:730;letter-spacing:-.03em}
+.meadow-heading>button{min-height:38px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:560}
+.meadow-heading>button span{font-size:24px}
+.meadow-heading>div{display:flex;gap:6px}
+.meadow .glass{border:1px solid #ffffff90;background:linear-gradient(120deg,#ffffffac,#ffffff75);backdrop-filter:blur(10px);box-shadow:0 10px 22px #355c4920,inset 0 1px 2px #ffffff6b;border-radius:26px}
+.meadow .sky-card{padding:18px 24px 14px;border-radius:32px}
+.today-line strong{font-size:20px;font-weight:650}
+.today-line>span{font-weight:530;font-size:14px}
+.sky-place,.empty-sky button,.weather-meta button,.meadow-shortcuts button{display:inline-flex;align-items:center;gap:5px;font-weight:570;min-height:38px}
+.sky-place{font-size:14px;text-align:left}
+.sky-place .material-symbols-outlined,.weather-meta .material-symbols-outlined{font-size:18px}
+.sky-reading{width:100%;text-align:left;min-height:72px}
+.sky-reading b{font-size:clamp(47px,5vw,65px);font-weight:670;letter-spacing:-.065em;line-height:1}
+.sky-reading sup{font-size:.54em;vertical-align:top;top:.17em;letter-spacing:-.03em}
+.sky-reading small{display:block;font-size:14px;font-weight:500;margin-top:4px}
+.sky-art{position:relative;width:114px;height:85px;flex:none}
+.sky-art .material-symbols-outlined{font-variation-settings:"FILL" 1,"wght" 480;font-size:78px;color:#ffbf16;position:absolute;right:4px;top:-8px;filter:drop-shadow(0 5px 6px #da9f2845)}
+.sky-art.night span:first-child{color:#6277bd}
+.sky-art span+span{color:#ffffff;left:0;top:11px;right:auto;filter:drop-shadow(0 5px 5px #7599c440)}
+.sky-art.rainy span+span,.sky-art.thunderstorm span+span{color:#7289be}
+.sky-tip{margin-top:11px;border-top:1px solid #3a646445;padding:10px 0 0;text-align:left;width:100%;font-size:14px;line-height:1.35}
+.weather-meta{font-size:12px;padding:2px 7px 6px}
+.empty-sky{margin:15px 0 5px}
+.empty-sky p{margin-bottom:12px}
+.empty-sky button{font-size:13px;border-radius:30px;background:#fff9;padding:8px 12px;margin:3px}
+.manual-link{text-decoration:underline;margin-bottom:10px}
+.meadow .place-search{border-radius:24px;background:#225264;padding:18px;margin-bottom:18px;color:white}
+.meadow-details{display:grid;gap:15px;min-width:0;margin-bottom:26px}
+.meadow-details>.meadow-heading{margin:0}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;padding:23px 8px}
+.metrics div{display:grid;text-align:center;gap:2px;font-size:13px}
+.metrics strong{font-size:16px}
+.metrics .material-symbols-outlined{color:#d55e55;font-size:27px}
+.meadow .field-note{overflow:hidden;border-radius:18px}
+.field-note strong{padding:10px 16px;background:#23725d;color:white}
+.field-note.caution strong{background:#da4c4f}
+.field-note p{padding:13px 16px;text-align:center}
+.meadow .field-week{color:var(--ink);background:transparent;padding:0;min-width:0}
+.meadow .week-strip{display:flex;overflow:auto;scroll-snap-type:x mandatory;padding:5px 0 12px;gap:12px;scrollbar-width:thin}
+.meadow .week-strip button{flex:0 0 28%;scroll-snap-align:start;gap:5px;background:#ffffff8a;border-radius:24px;padding:15px 6px;border:2px solid transparent}
+.meadow .week-strip button[aria-pressed=true]{background:#fffde5;border-color:#f4b846}
+.meadow .week-strip b{font-size:29px;line-height:1.2}
+.meadow .week-strip .material-symbols-outlined{font-size:35px;color:#4689b1}
+.meadow .week-selection{font-size:13px}
+.meadow .week-selection button{background:#fff8}
+.extra-sky{padding:15px 22px;font-size:14px}
+.extra-sky summary{cursor:pointer;font-weight:600}
+.extra-sky p{padding-top:5px}
+.meadow-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 23px}
+.meadow-cards button.glass{padding:9px 9px 12px;display:grid;align-content:start;gap:10px;border-radius:27px;background:#ffffff8a}
+.meadow-cards img{width:100%;aspect-ratio:1.84;object-fit:cover;border-radius:20px 20px 27px 27px}
+.meadow-cards strong{font-size:16px;font-weight:690;letter-spacing:-.015em}
+.meadow-summary{display:grid;gap:14px;margin:20px 0}
+.meadow-summary .farm-grid{grid-template-columns:1fr}
+.meadow-shortcuts{padding:14px 6px 0;font-size:14px}
+.farm-shell>nav{inset:auto 12px max(12px,env(safe-area-inset-bottom));width:min(94%,470px);margin:auto;background:#ffffffe3;backdrop-filter:blur(22px);border-radius:48px;border:1px solid #ffffffd9;box-shadow:0 9px 24px #36523b29;padding:0}
+.farm-shell>nav button{border-radius:34px;min-height:57px;color:#496165;gap:2px}
+.farm-shell>nav button[aria-current]{background:#ffca55;color:#162a33}
+.farm-shell>nav button span:first-child{font-size:24px}
+.farm-shell>nav button span:last-child{margin:0;font-size:11px;font-weight:620}
+@media(max-width:800px){
+ .farm-shell[data-screen="home"]>main,.farm-shell[data-screen="home"]>header>div{max-width:540px;padding-inline:18px}
+ .farm-shell[data-screen="home"]>main{padding-top:6px}
+ .farm-shell[data-screen="home"]>header>div{padding-top:12px}
+ .meadow{display:block}
+ .meadow-welcome{position:static;background:none;border:0;box-shadow:none;padding:6px 0 14px}
+ .meadow-welcome .farmer-poster{display:none}
+ .meadow .sky-card{padding:15px 19px}
+ .meadow-cards{gap:16px}
+ .meadow-cards button.glass{border-radius:23px;gap:7px;padding:7px 7px 10px}
+ .meadow-cards img{aspect-ratio:1.45}
+ .meadow-cards strong{font-size:15px}
+ .meadow .week-strip button{flex-basis:35%}
+ .meadow-reminders{margin-bottom:0}
+ .sky-art{height:70px}
+ .sky-art span:first-child{font-size:68px}
+ .sky-art span+span{font-size:65px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .meadow button,.sun-button{transition:transform .2s ease,box-shadow .2s ease}
+ .meadow-cards button:hover,.sun-button:hover{transform:translateY(-4px);box-shadow:0 12px 27px #3159352b}
+ .meadow button:active,.sun-button:active{transform:scale(.97)}
+ .meadow-details,.meadow-summary,.farmer-poster img{animation:meadow-appear .38s ease-out}
+ .sky-art{animation:sky-float 5s ease-in-out infinite alternate}
+ @keyframes meadow-appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+ @keyframes sky-float{to{transform:translateY(-5px)}}
+}
+.metrics div{justify-items:center}
+.meadow-user img{object-fit:cover;object-position:50% 10%;background:#81cafd}
+.meadow-weather{margin-bottom:10px}
+@media(max-width:800px){
+ .farm-shell[data-screen="home"]>header>div{padding-top:8px}
+ .farm-shell[data-screen="home"]>header>div>button{display:none}
+ .farm-shell[data-screen="home"]>header>div{justify-content:flex-start;pointer-events:none}
+ .farm-shell[data-screen="home"]>header{pointer-events:none}
+ .farm-shell[data-screen="home"] .header-controls{margin-left:48px;pointer-events:auto;padding:2px}
+ .farm-shell[data-screen="home"]>main{padding-top:0}
+ .meadow-welcome{margin-top:-45px;padding:0 0 10px}
+ .meadow-top{height:48px}
+ .meadow-user{max-width:calc(100% - 178px);gap:7px}
+ .meadow-user img{width:42px;height:42px}
+ .meadow-user small{white-space:nowrap;font-size:11px}
+ .meadow-user strong{font-size:16px}
+ .meadow-heading{margin-bottom:6px}
+ .meadow .sky-card{padding:11px 18px 9px;border-radius:26px}
+ .sky-place{min-height:32px}
+ .today-line strong{font-size:18px}
+ .sky-reading{min-height:57px}
+ .sky-reading b{font-size:45px}
+ .sky-reading small{font-size:13px;margin-top:0}
+ .sky-tip{margin-top:6px;padding-top:6px;font-size:13px}
+ .weather-meta{padding:0 4px;font-size:11px}
+ .meadow-weather{margin-bottom:2px}
+ .meadow-cards{gap:14px 18px}
+ .meadow-cards img{aspect-ratio:1.58}
+ .meadow-cards button.glass{gap:5px}
+ .meadow-shortcuts{padding-top:10px}
+}
+@media(max-width:365px){
+ .meadow-user img{display:none}
+ .meadow-user{max-width:calc(100% - 165px)}
+ .header-controls button{padding-inline:5px}
+ .weather-meta{flex-wrap:wrap;gap:0}
+}
+@media(min-width:481px) and (max-width:800px) and (max-height:780px){
+ .meadow-cards img{aspect-ratio:2.15}
+ .meadow-cards button.glass{padding:6px}
+ .meadow-cards{gap:10px 16px}
+}

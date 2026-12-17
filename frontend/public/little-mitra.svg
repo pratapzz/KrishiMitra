@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 172" fill="none">
+<g stroke="#fff9df" stroke-width="8" stroke-linejoin="round">
+<path d="M76 135l-6 19m34-22 8 21M57 154h20m24 0h21" stroke-linecap="round"/>
+<path d="M84 49C67 9 27 22 27 22s9 40 57 27C87 3 139 9 139 9s-3 43-55 40" fill="#90ce58"/>
+<path d="M37 100C22 34 100 16 129 66q10 17 7 38l32-9q-5 53-78 48-42 0-53-43" fill="#ffba48"/>
+</g>
+<path d="M76 135l-6 19m34-22 8 21M57 154h20m24 0h21" stroke="#733723" stroke-linecap="round" stroke-width="5"/>
+<path d="M37 100C22 34 100 16 129 66q10 17 7 38l32-9q-5 53-78 48-42 0-53-43" fill="#ffbd53"/>
+<path d="M41 108q22-28 52-5l28 35q-60 18-80-30" fill="#fff2c3"/>
+<path d="M98 114q-9-27 26-20l20 12q-21 34-46 8" fill="#e87b3f"/>
+<g fill="#392e29"><ellipse cx="58" cy="76" rx="5" ry="7"/><ellipse cx="95" cy="76" rx="5" ry="7"/></g>
+<path d="M63 86q13-10 25 0l-12 10Z" fill="#b94923"/>
+<path d="M46 90h9m45 0h9" stroke="#ff8762" stroke-linecap="round" stroke-width="7"/>
+<path d="M84 48Q57 30 43 29m41 19q14-21 39-29" stroke="#398251" stroke-width="4" stroke-linecap="round"/>
+</svg>

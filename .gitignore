@@ -1,0 +1,59 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Secrets & environment files
+.env
+.env.*
+*.pem
+*.key
+.streamlit/secrets.toml
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files & logs
+*.log
+*.tmp
+tmp/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Frontend dependencies, build output & backups
+node_modules/
+frontend/dist/
+backup/
+
+# Processed intermediate artifacts & local user database
+data/processed/*.tmp
+data/*.db
+*.sqlite
+*.sqlite3
+
+# Optional local multilingual model
+models/mitra/
+
+# Local phone demo profiles
+data/demo-profiles/
+
+# Reproducible downloads and SQLite journals
+models/leaf/*.onnx
+*.part
+*.db-*
+*.sqlite-*
+*.sqlite3-*

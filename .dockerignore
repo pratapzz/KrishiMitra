@@ -1,0 +1,14 @@
+.git
+.env*
+**/.env*
+.venv
+**/__pycache__
+**/node_modules
+**/dist
+**/*.db*
+**/*.sqlite*
+data/demo-profiles
+models/mitra
+models/leaf/*.onnx
+*.part
+.streamlit

@@ -1,0 +1,223 @@
+{
+  "source": "https://huggingface.co/datasets/Samarth-27/Crop-Recommendation-Parameters",
+  "row_count": 2200,
+  "column_count": 8,
+  "columns": [
+    "N",
+    "P",
+    "K",
+    "temperature",
+    "humidity",
+    "ph",
+    "rainfall",
+    "label"
+  ],
+  "dtypes": {
+    "N": "int64",
+    "P": "int64",
+    "K": "int64",
+    "temperature": "float64",
+    "humidity": "float64",
+    "ph": "float64",
+    "rainfall": "float64",
+    "label": "str"
+  },
+  "missing_values": {
+    "N": 0,
+    "P": 0,
+    "K": 0,
+    "temperature": 0,
+    "humidity": 0,
+    "ph": 0,
+    "rainfall": 0,
+    "label": 0
+  },
+  "duplicate_rows": 0,
+  "class_count": 22,
+  "class_names": [
+    "apple",
+    "banana",
+    "blackgram",
+    "chickpea",
+    "coconut",
+    "coffee",
+    "cotton",
+    "grapes",
+    "jute",
+    "kidneybeans",
+    "lentil",
+    "maize",
+    "mango",
+    "mothbeans",
+    "mungbean",
+    "muskmelon",
+    "orange",
+    "papaya",
+    "pigeonpeas",
+    "pomegranate",
+    "rice",
+    "watermelon"
+  ],
+  "class_distribution": {
+    "apple": 100,
+    "banana": 100,
+    "blackgram": 100,
+    "chickpea": 100,
+    "coconut": 100,
+    "coffee": 100,
+    "cotton": 100,
+    "grapes": 100,
+    "jute": 100,
+    "kidneybeans": 100,
+    "lentil": 100,
+    "maize": 100,
+    "mango": 100,
+    "mothbeans": 100,
+    "mungbean": 100,
+    "muskmelon": 100,
+    "orange": 100,
+    "papaya": 100,
+    "pigeonpeas": 100,
+    "pomegranate": 100,
+    "rice": 100,
+    "watermelon": 100
+  },
+  "feature_stats": {
+    "N": {
+      "min": 0.0,
+      "max": 140.0,
+      "mean": 50.5518,
+      "std": 36.9173,
+      "median": 37.0,
+      "q05": 4.0,
+      "q25": 21.0,
+      "q75": 84.25,
+      "q95": 116.0
+    },
+    "P": {
+      "min": 5.0,
+      "max": 145.0,
+      "mean": 53.3627,
+      "std": 32.9859,
+      "median": 51.0,
+      "q05": 10.0,
+      "q25": 28.0,
+      "q75": 68.0,
+      "q95": 133.0
+    },
+    "K": {
+      "min": 5.0,
+      "max": 205.0,
+      "mean": 48.1491,
+      "std": 50.6479,
+      "median": 32.0,
+      "q05": 15.0,
+      "q25": 20.0,
+      "q75": 49.0,
+      "q95": 199.0
+    },
+    "temperature": {
+      "min": 8.8257,
+      "max": 43.6755,
+      "mean": 25.6162,
+      "std": 5.0637,
+      "median": 25.5987,
+      "q05": 17.9151,
+      "q25": 22.7694,
+      "q75": 28.5617,
+      "q95": 34.0566
+    },
+    "humidity": {
+      "min": 14.258,
+      "max": 99.9819,
+      "mean": 71.4818,
+      "std": 22.2638,
+      "median": 80.4731,
+      "q05": 19.3749,
+      "q25": 60.262,
+      "q75": 89.9488,
+      "q95": 94.3688
+    },
+    "ph": {
+      "min": 3.5048,
+      "max": 9.9351,
+      "mean": 6.4695,
+      "std": 0.7739,
+      "median": 6.425,
+      "q05": 5.4351,
+      "q25": 5.9717,
+      "q75": 6.9236,
+      "q95": 7.7484
+    },
+    "rainfall": {
+      "min": 20.2113,
+      "max": 298.5601,
+      "mean": 103.4637,
+      "std": 54.9584,
+      "median": 94.8676,
+      "q05": 33.8235,
+      "q25": 64.5517,
+      "q75": 124.2675,
+      "q95": 209.5424
+    }
+  },
+  "iqr_outliers": {
+    "N": {
+      "q1": 21.0,
+      "q3": 84.25,
+      "iqr": 63.25,
+      "lower_fence": -73.875,
+      "upper_fence": 179.125,
+      "outlier_count": 0
+    },
+    "P": {
+      "q1": 28.0,
+      "q3": 68.0,
+      "iqr": 40.0,
+      "lower_fence": -32.0,
+      "upper_fence": 128.0,
+      "outlier_count": 138
+    },
+    "K": {
+      "q1": 20.0,
+      "q3": 49.0,
+      "iqr": 29.0,
+      "lower_fence": -23.5,
+      "upper_fence": 92.5,
+      "outlier_count": 200
+    },
+    "temperature": {
+      "q1": 22.7694,
+      "q3": 28.5617,
+      "iqr": 5.7923,
+      "lower_fence": 14.081,
+      "upper_fence": 37.2501,
+      "outlier_count": 86
+    },
+    "humidity": {
+      "q1": 60.262,
+      "q3": 89.9488,
+      "iqr": 29.6868,
+      "lower_fence": 15.7317,
+      "upper_fence": 134.479,
+      "outlier_count": 30
+    },
+    "ph": {
+      "q1": 5.9717,
+      "q3": 6.9236,
+      "iqr": 0.9519,
+      "lower_fence": 4.5438,
+      "upper_fence": 8.3516,
+      "outlier_count": 57
+    },
+    "rainfall": {
+      "q1": 64.5517,
+      "q3": 124.2675,
+      "iqr": 59.7158,
+      "lower_fence": -25.022,
+      "upper_fence": 213.8412,
+      "outlier_count": 100
+    }
+  },
+  "discrepancies": []
+}

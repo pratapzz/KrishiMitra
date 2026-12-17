@@ -1,0 +1,5 @@
+Village names grouped by state and district from the Local Government Directory snapshot
+https://github.com/vanga/india-local-government-directory (MIT, see LICENSE.txt).
+Supplemented with matching postal localities from GeoNames India IN.zip
+https://download.geonames.org/export/zip/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/)
+and selected city names. Deduplicated by name within each district. Snapshot, not a live register.

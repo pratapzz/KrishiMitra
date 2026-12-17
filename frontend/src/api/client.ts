@@ -1,3 +1,4 @@
+import { browserWeather } from "./weather"
 import type {
   AssistantResponse,
   BudgetSummary,
@@ -49,7 +50,7 @@ export const api = {
   getLiveWeather: (lat: number, lon: number, lang: string = 'en') =>
     requestJson<LiveWeatherData>(
       `/api/weather/live?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&lang=${encodeURIComponent(lang)}`,
-    ),
+    ).catch(() => browserWeather(lat, lon, lang)),
 
   searchWeatherLocations: (query: string, lang: string = 'en') =>
     requestJson<{ locations: WeatherLocationOption[] }>(

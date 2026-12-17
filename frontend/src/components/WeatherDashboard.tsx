@@ -9,7 +9,7 @@ import type { LiveWeatherData, WeatherLocationOption } from '../types/krishimitr
 interface WeatherDashboardProps {
   currentLang: SupportedLang
   liveWeather: LiveWeatherData | null
-  weatherLoading: boolean
+  weatherLoading: 'locating' | 'fetching' | null
   weatherError: string | null
   lastUpdatedAt: string | null
   onUseGps: () => void
@@ -104,6 +104,7 @@ export const WeatherDashboard: React.FC<WeatherDashboardProps> = ({
     return t('weatherDashboard.advisoryGood')
   }
 
+  const loadingMessage = weatherLoading && t(weatherLoading === 'locating' ? 'weatherDashboard.detectingLocation' : 'weatherDashboard.fetchingWeather')
   const serviceError = weatherError === t('home.weatherFallback')
   const showSearchPanel = showLocationSearch
 
@@ -127,7 +128,7 @@ export const WeatherDashboard: React.FC<WeatherDashboardProps> = ({
       <div>
         <button aria-label={t('weatherDashboard.changeLocationBtn')} title={t('weatherDashboard.changeLocationBtn')}
           onClick={()=>setShowLocationSearch(!showLocationSearch)} aria-expanded={showLocationSearch}>{icon('edit_location_alt')}</button>
-        <button aria-label={t('weatherDashboard.refreshAria')} disabled={weatherLoading} onClick={onRefreshWeather}>{icon('refresh')}</button>
+        <button aria-label={t('weatherDashboard.refreshAria')} disabled={!!weatherLoading} onClick={onRefreshWeather}>{icon('refresh')}</button>
       </div>
     </div>
     <div className="sky-card glass">
@@ -146,16 +147,17 @@ export const WeatherDashboard: React.FC<WeatherDashboardProps> = ({
           {getFarmAdvisoryText(w)}{icon(expanded?'expand_less':'expand_more')}
         </button>
       </> : <div className="empty-sky">
-        <p role="status">{weatherLoading?t('weatherDashboard.detectingLocation'):weatherError||t('account.location')}</p>
+        <p role="status">{loadingMessage || weatherError || t('account.location')}</p>
         <button onClick={()=>setShowLocationSearch(!showLocationSearch)}>{icon('location_on')}{t('weatherDashboard.changeLocationBtn')}</button>
-        <button disabled={weatherLoading} onClick={serviceError?onRefreshWeather:onUseGps}>
+        <button disabled={!!weatherLoading} onClick={serviceError?onRefreshWeather:onUseGps}>
           {icon('my_location')}{t(serviceError?'weatherDashboard.refreshBtn':'account.gps')}</button>
       </div>}
     </div>
     {w && <div className="weather-meta">
       <span>{w.provider==='google_weather'?'Google':'Open-Meteo'} · {formatLocalTime(lastUpdatedAt,currentLang)}</span>
-      <button disabled={weatherLoading} onClick={onUseGps}>{icon('my_location')}{t('account.gps')}</button>
+      <button disabled={!!weatherLoading} onClick={onUseGps}>{icon('my_location')}{t('account.gps')}</button>
     </div>}
+    {w && weatherLoading && <p role="status">{loadingMessage}</p>}
     {w && weatherError && <p role="alert">{weatherError}</p>}
     {showSearchPanel && <button className="manual-link" onClick={onManualEntry}>{t('home.weatherManualLabel')}</button>}
         {/* Manual Location Search Panel */}

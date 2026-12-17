@@ -1,3 +1,5 @@
+import { GeminiControl } from '../components/GeminiControl'
+import { consult, connected, modelName } from '../api/gemini'
 import { MeadowTitle } from '../components/MeadowTitle'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -5,7 +7,7 @@ import { api } from '../api/client'
 import { useVoiceAssistant } from '../hooks/useVoiceAssistant'
 import type { SupportedLang } from '../i18n'
 import type {
-  AssistantResponse, ManualWeatherProfile,
+  AssistantResponse, ManualWeatherProfile, FieldDay,
   CropsSubTab,
   MoreSection,
   NavTab,
@@ -13,6 +15,7 @@ import type {
 } from '../types/krishimitra'
 
 interface AskMitraPageProps {
+  forecast?: FieldDay[]
   weather: ManualWeatherProfile | null
   soil: Record<string, number> | null
   medians: Record<string, number>
@@ -29,7 +32,7 @@ interface AskMitraPageProps {
 
 export const AskMitraPage: React.FC<AskMitraPageProps> = ({
   currentLang,
-  weather,soil,
+  weather, soil, forecast,
   autoListenOnOpen,
   onConsumedAutoListen,
   onVoiceNavigate,
@@ -42,6 +45,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
   const [response, setResponse] = useState<AssistantResponse | null>(null)
   const [voiceActionBanner, setVoiceActionBanner] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const busy = React.useRef(false)
   const reply = React.useRef<HTMLElement>(null)
   useEffect(() => { if (response) reply.current?.scrollIntoView({block:'start'}) },[response])
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -56,18 +60,10 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
       .catch(() => setErrorMsg(t('app.loadError')))
   }, [currentLang, t])
 
-  useEffect(() => {
-    if (autoListenOnOpen) {
-      onConsumedAutoListen()
-      if (voice.speechRecognitionSupported) {
-        voice.startListening()
-      }
-    }
-  }, [autoListenOnOpen, onConsumedAutoListen, voice])
-
   const submitQuery = async (textToSubmit: string) => {
-    const clean = textToSubmit.trim()
-    const language = /[অ-৿]/.test(clean) ? 'bn' : /[ऀ-ॿ]/.test(clean) ? 'hi' : /[a-z]/i.test(clean) ? 'en' : currentLang
+    if (busy.current) return
+    const clean = textToSubmit.trim().normalize('NFC')
+    const language = /[\u0980-\u09ff]/.test(clean) ? 'bn' : /[ऀ-ॿ]/.test(clean) ? 'hi' : /[a-z]/i.test(clean) ? 'en' : currentLang
     const replyText = i18n.getFixedT(language)
     setErrorMsg(null)
     setVoiceActionBanner(null)
@@ -76,6 +72,8 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
       return
     }
 
+    busy.current = true
+    voice.stopSpeaking()
     setResponse(null)
     setLoading(true)
     try {
@@ -88,8 +86,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
         return
       }
 
-      const cropQuestion = /ফসল|চাষ|ফশল|শস্য|ফসলটা|फसल|खेती|crop|grow|plant/i.test(clean)
-        && /আবহাও|এখন|ওয়েদার|ওয়েদার|কোন|ভালো|ভাল|বেটার|উপযুক্ত|কী চাষ|কি চাষ|मौसम|कौन|weather|best|which|suit|what/i.test(clean)
+      const cropQuestion = /(?:কোন|কী|কি) (?:ফসল|চাষ)|কী লাগাব|কি লাগাব|कौन.*फसल|क्या उगाऊ|which crop|what (?:crop|should I (?:grow|plant))/i.test(clean)
       if (cropQuestion && !/পাতা|पत्त|leaves|leaf|রোগ|disease|कीट/i.test(clean)) {
         const guard = await api.askAssistant(clean,language)
         if (guard.is_high_risk) {
@@ -105,14 +102,13 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
             const crops = replyText('crops.names.'+result.ml_result.predicted_crop)
             tip = result.check_readings ? replyText('account.weak') : replyText('account.match',{crops})
           }
-          answer = [weather.temperature+'°C · '+weather.humidity+'% · '+weather.rainfall+' mm',tip].join('\n')
+          answer = [replyText('ask.conditions', {...weather}),tip].join('\n')
         }
         setResponse({...guard,answer,matched_topic:'weather_match',mode:replyText('crops.tabs.advisor'),fallback_mode:false})
         voice.speak(answer)
         return
       }
-      const isCommand = exampleCommands.includes(clean) ||
-        /^(open|go to|show me|take me|navigate|start)\b|খুল|খোল|खोल/i.test(clean)
+      const isCommand = /^(open|go to|show (?:me|my)|take me|navigate|start)\b|খুল|খোল|দেখাও|खोल|दिखाओ/i.test(clean)
       if (isCommand && route.intent !== 'ask_question' && route.intent !== 'empty' && route.target_tab) {
         const spokenMsg = replyText(route.spoken_reply_key)
         setVoiceActionBanner(spokenMsg)
@@ -127,17 +123,48 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
       }
 
       const ans = await api.askAssistant(clean, language)
-      if (weather && !ans.is_high_risk && /আবহাও|weather|मौसम|তাপমাত্রা|temperature/i.test(clean)) {
-        ans.answer = weather.temperature+'°C · '+weather.humidity+'% · '+weather.rainfall+' mm'
+      if (!ans.is_high_risk && /আবহাও|weather|मौसम|তাপমাত্রা|temperature|বৃষ্টি হবে|বৃষ্টির সম্ভাবনা|will it rain|बारिश होगी/i.test(clean) &&
+          !/চাষ|ফসল|সেচ|crop|plant|irrigat|फसल|खेती/i.test(clean)) {
+        const tomorrow = /আগামীকাল|কালকে|^কাল |tomorrow|कल/i.test(clean)
+        const chance = forecast?.[tomorrow ? 1 : 0]?.chance
+        if (tomorrow || /বৃষ্টি|rain|बारिश/i.test(clean)) {
+          ans.answer = chance == null ? replyText('ask.noForecast') :
+            replyText(tomorrow ? 'ask.rainTomorrow' : 'ask.rainToday', {chance})
+        } else {
+          ans.answer = weather ? replyText('ask.conditions', {...weather}) : replyText('account.location')
+        }
+      }
+      else if (connected() && !ans.is_high_risk && !['farm_context','leaf_check'].includes(ans.matched_topic)) {
+        try {
+          const result = await consult(clean,language)
+          if (result.kind!=='caution') {
+            ans.answer = result.kind==='outside' ? replyText('gem.outside') : [result.answer,...result.steps].join('\n')
+            ans.fallback_mode = false
+            ans.mode = modelName
+            ans.recommend_kvk = false
+          }
+        } catch {
+          ans.answer = replyText('gem.local')+'\n'+ans.answer
+        }
       }
       setResponse(ans)
       voice.speak(ans.answer)
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : replyText('app.loadError'))
+    } catch {
+      setErrorMsg(replyText('app.loadError'))
     } finally {
+      busy.current = false
       setLoading(false)
     }
   }
+
+  const startQuestion = () => voice.startListening(text => void submitQuery(text))
+  const autoStart = React.useEffectEvent(startQuestion)
+  useEffect(() => {
+    if (autoListenOnOpen) {
+      onConsumedAutoListen()
+      autoStart()
+    }
+  }, [autoListenOnOpen, onConsumedAutoListen])
 
   const exampleCommands = t('ask.voiceExamples', { returnObjects: true }) as string[]
 
@@ -145,8 +172,9 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
     <div className="flex flex-col gap-gutter-md">
       {/* Stitch Header Banner (ai_assistant/code.html) */}
       <MeadowTitle scene="mitra" title={t('ask.title')} subtitle={t('ask.subtitle')}><small className="mitra-status">{aiConfigured ? t('ask.liveAiBadge') : t('ask.fallbackBadge')}</small></MeadowTitle>
+      <GeminiControl disabled={loading || voice.isListening}/>
 
-      <button type="button" className="ask-weather" disabled={loading} onClick={() => {
+      <button type="button" className="ask-weather" disabled={loading || voice.isListening} onClick={() => {
         voice.setTranscript(t('account.ask'))
         submitQuery(t('account.ask'))
       }}><span aria-hidden="true" className="material-symbols-outlined">partly_cloudy_day</span>{t('account.ask')} →</button>
@@ -156,7 +184,8 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           <div className="flex flex-col items-center gap-gutter-sm py-gutter-sm">
             <button
               type="button"
-              onClick={voice.isListening ? voice.stopListening : voice.startListening}
+              disabled={loading}
+              onClick={voice.isListening ? voice.stopListening : startQuestion}
               aria-label={voice.isListening ? t('ask.micListening') : t('ask.micTap')}
               className={`w-20 h-20 rounded-full text-on-primary shadow-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary transition-colors duration-150 ${
                 voice.isListening ? 'bg-error animate-pulse' : 'bg-primary hover:bg-primary-deep'
@@ -198,8 +227,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (response) voice.speak(response.answer)
-                    else if (voice.transcript.trim()) voice.speak(voice.transcript)
+                    if (voice.transcript.trim()) voice.speak(voice.transcript)
                   }}
                   className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-mint-container text-on-mint-container font-label text-label-sm hover:bg-outline-soft transition-colors"
                 >
@@ -214,7 +242,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           <textarea
             id="ask-input"
             rows={3}
-            onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !loading){e.preventDefault();void submitQuery(voice.transcript)}}}
+            onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !loading && !voice.isListening){e.preventDefault();void submitQuery(voice.transcript)}}}
             value={voice.transcript}
             onChange={(e) => voice.setTranscript(e.target.value)}
             placeholder={t('ask.transcriptPlaceholder')}
@@ -224,7 +252,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
 
         <button
           type="button"
-          disabled={loading}
+          disabled={loading || voice.isListening}
           onClick={() => submitQuery(voice.transcript)}
           className="w-full min-h-14 px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-deep inline-flex items-center justify-center gap-gutter-sm transition-colors duration-150 disabled:opacity-60"
         >
@@ -315,9 +343,10 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           {response.matched_topic === 'weather_match' && <button type="button" className="account-primary"
             onClick={() => weather ? onVoiceNavigate('crops','advisor') : onVoiceNavigate('more',undefined,'weather')}>
               {weather ? t('crops.tabs.advisor') : t('more.sections.weather')} →</button>}
-          {!response.fallback_mode && <strong>{response.mode}</strong>}
+          {!response.fallback_mode && <strong>{response.mode === 'E5' ? t('ask.liveAiBadge') : response.mode}</strong>}
           <p role="status" className="font-body text-body-md whitespace-pre-line">{response.answer.replaceAll('**', '')}</p>
 
+          {voice.playbackError && <p role="alert">{t('ask.playbackError')}</p>}
           {!voice.speechSynthesisSupported && (
             <p className="font-body text-label-sm text-on-surface-muted">{t('ask.ttsUnsupported')}</p>
           )}
@@ -333,7 +362,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           {Array.isArray(exampleCommands) &&
             exampleCommands.map((cmd) => (
               <button
-                disabled={loading} key={cmd}
+                disabled={loading || voice.isListening} key={cmd}
                 type="button"
                 onClick={() => {
                   voice.setTranscript(cmd)
@@ -353,7 +382,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
           {quickQuestions.map((q) => (
             <button
-              disabled={loading} key={q.id}
+              disabled={loading || voice.isListening} key={q.id}
               type="button"
               onClick={() => {
                 voice.setTranscript(q.question)

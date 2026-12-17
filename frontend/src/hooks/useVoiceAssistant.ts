@@ -12,6 +12,7 @@ interface SpeechRecognitionAlternativeLike {
 }
 
 interface SpeechRecognitionResultLike {
+  isFinal: boolean
   0: SpeechRecognitionAlternativeLike
 }
 
@@ -58,7 +59,76 @@ export function useVoiceAssistant(lang: SupportedLang) {
   const speechRecognitionSupported =
     typeof window !== 'undefined' && getSpeechRecognitionCtor() !== null
   const speechSynthesisSupported =
-    typeof window !== 'undefined' && 'speechSynthesis' in window
+    typeof Audio !== 'undefined' || 'speechSynthesis' in window
+
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const playback = useRef<AbortController | null>(null)
+  const cached = useRef<{text: string, url: string} | null>(null)
+  const [playbackError, setPlaybackError] = useState(false)
+  const stopSpeaking = useCallback(() => {
+    playback.current?.abort()
+    audio.current?.pause()
+    window.speechSynthesis?.cancel()
+    setIsSpeaking(false)
+    setPlaybackError(false)
+  }, [])
+
+  const speak = useCallback(async (rawText: string) => {
+    const clean = rawText.replace(/\*\*|\x60/g, '').trim()
+    if (!clean) return
+    stopSpeaking()
+    const controller = new AbortController()
+    playback.current = controller
+    const { signal } = controller
+    lastSpokenRef.current = clean
+    setHasLastSpoken(true)
+    setIsSpeaking(true)
+    const language = /[\u0980-\u09ff]/.test(clean) ? 'bn' : /[\u0900-\u097f]/.test(clean) ? 'hi' : 'en'
+    const synth = window.speechSynthesis
+    const locale = LOCALE_MAP[language]
+    const voices = synth?.getVoices() ?? []
+    const voice = voices.find(v => v.lang === locale) ??
+      voices.find(v => v.lang.toLowerCase().split(/[-_]/)[0] === language)
+    const failed = () => {
+      if (!signal.aborted) {
+        setIsSpeaking(false)
+        setPlaybackError(true)
+      }
+    }
+    const done = () => { if (!signal.aborted) setIsSpeaking(false) }
+    const native = () => {
+      if (!synth || (language === 'bn' && !voice)) return failed()
+      const utterance = new SpeechSynthesisUtterance(clean)
+      utterance.lang = locale
+      utterance.voice = voice ?? null
+      utterance.rate = 0.95
+      utterance.onend = done
+      utterance.onerror = failed
+      synth.speak(utterance)
+    }
+    if (language !== 'bn') return native()
+    try {
+      if (cached.current?.text !== clean) {
+        const response = await fetch('/api/assistant/speech', {
+          method: 'POST', signal,
+          headers: {'Content-Type': 'application/json', 'X-Demo-Profile': sessionStorage.getItem('km-profile') ?? ''},
+          body: JSON.stringify({text: clean}),
+        })
+        if (!response.ok) throw new Error('Voice unavailable')
+        const blob = await response.blob()
+        if (signal.aborted) return
+        if (cached.current) URL.revokeObjectURL(cached.current.url)
+        cached.current = {text: clean, url: URL.createObjectURL(blob)}
+      }
+      const player = new Audio(cached.current.url)
+      player.onended = done
+      player.onerror = failed
+      audio.current = player
+      await player.play()
+    } catch {
+      if (!signal.aborted) native()
+    }
+  }, [stopSpeaking])
 
   const stopListening = useCallback(() => {
     try {
@@ -69,7 +139,8 @@ export function useVoiceAssistant(lang: SupportedLang) {
     setIsListening(false)
   }, [])
 
-  const startListening = useCallback(() => {
+  const startListening = useCallback((onFinal?: (text: string) => void) => {
+    stopSpeaking()
     setVoiceError(null)
     const Ctor = getSpeechRecognitionCtor()
     if (!Ctor) {
@@ -84,20 +155,31 @@ export function useVoiceAssistant(lang: SupportedLang) {
       recognition.maxAlternatives = 1
       recognition.continuous = false
 
+      let submitted = false
       recognition.onresult = (event: SpeechRecognitionEventLike) => {
+        if (submitted || recognitionRef.current !== recognition) return
         const parts: string[] = []
         for (let i = 0; i < event.results.length; i += 1) {
           parts.push(event.results[i][0].transcript)
         }
-        setTranscript(parts.join(' ').trim())
+        const text = parts.join(' ').trim()
+        setTranscript(text)
+        if (text && Array.from(event.results).every(result => result.isFinal)) {
+          submitted = true
+          setIsListening(false)
+          onFinal?.(text)
+        }
       }
 
       recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
+        if (submitted || recognitionRef.current !== recognition) return
         setVoiceError(event.error || 'speech_error')
         setIsListening(false)
       }
 
       recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return
+        recognitionRef.current = null
         setIsListening(false)
       }
 
@@ -108,46 +190,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
       setVoiceError('speech_error')
       setIsListening(false)
     }
-  }, [lang])
-
-  const stopSpeaking = useCallback(() => {
-    if (speechSynthesisSupported) {
-      window.speechSynthesis.cancel()
-    }
-    setIsSpeaking(false)
-  }, [speechSynthesisSupported])
-
-  const speak = useCallback(
-    (rawText: string) => {
-      if (!speechSynthesisSupported || !rawText.trim()) return
-      const clean = rawText.replace(/\*\*/g, '').replace(/`/g, '')
-      lastSpokenRef.current = clean
-      setHasLastSpoken(true)
-
-      window.speechSynthesis.cancel()
-      const utterance = new SpeechSynthesisUtterance(clean)
-      const spokenLang = /[অ-৿]/.test(clean) ? 'bn' : /[ऀ-ॿ]/.test(clean) ? 'hi' : /[a-z]/i.test(clean) ? 'en' : lang
-      const targetLocale = LOCALE_MAP[spokenLang] || 'en-IN'
-      utterance.lang = targetLocale
-      utterance.rate = 0.95
-
-      const voices = window.speechSynthesis.getVoices()
-      const exactVoice = voices.find((v) => v.lang.toLowerCase() === targetLocale.toLowerCase())
-      const prefixVoice = voices.find((v) =>
-        v.lang.toLowerCase().startsWith(spokenLang.toLowerCase()),
-      )
-      if (exactVoice || prefixVoice) {
-        utterance.voice = exactVoice || prefixVoice || null
-      }
-
-      utterance.onstart = () => setIsSpeaking(true)
-      utterance.onend = () => setIsSpeaking(false)
-      utterance.onerror = () => setIsSpeaking(false)
-
-      window.speechSynthesis.speak(utterance)
-    },
-    [lang, speechSynthesisSupported],
-  )
+  }, [lang, stopSpeaking])
 
   const replay = useCallback(() => {
     if (lastSpokenRef.current) {
@@ -158,7 +201,10 @@ export function useVoiceAssistant(lang: SupportedLang) {
   useEffect(() => {
     return () => {
       stopListening()
+      recognitionRef.current = null
       stopSpeaking()
+      if (cached.current) URL.revokeObjectURL(cached.current.url)
+      cached.current = null
     }
   }, [stopListening, stopSpeaking])
 
@@ -170,6 +216,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
     transcript,
     setTranscript,
     voiceError,
+    playbackError,
     startListening,
     stopListening,
     speak,

@@ -53,3 +53,11 @@ The home page arrow expands the weather panel. Use Location to search, or Settin
 Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE_SID in the server environment before starting the preview. Use a Twilio Verify service enabled for SMS delivery to India. Keep credentials out of Git and browser code. Restart after changing configuration. GET /api/auth/status shows whether the credentials are present. It cannot confirm delivery. The app offers a separate local guest profile only when all three are absent. Partial configuration blocks login. Existing demo profiles are not proof of phone ownership and are not migrated.
 
 Verification codes are generated and checked by Twilio. Sessions expire after 24 hours or server restart. The current rate limits and sessions are in memory for a single local server. Before deploying, use HTTPS, shared session and rate-limit storage, and provider spending limits.
+
+### Optional password and preview
+
+Open `/?login=1&lang=bn` for the Bengali sign-in form. First-time users verify an Indian mobile number by SMS before choosing a password or skipping setup. Returning users can choose OTP or password. Forgot password requires fresh OTP verification. A password change invalidates other sessions. Only a recently verified OTP session can save a password, once within ten minutes.
+
+For a local walkthrough with **no Twilio settings**, set `KRISHIMITRA_AUTH_PREVIEW=1` before launch. Enter a valid Indian mobile number to see a five-minute practice code in the UI. The browser derives a separate preview ID for each number using a device-specific random value. The number stays in the browser. This mode does not verify phone ownership or send SMS. Use a disposable practice password. Any Twilio setting disables this mode. Leave the flag unset for deployment.
+
+Persist the directory containing `KRISHIMITRA_DB_PATH`, including the adjacent `.accounts.db` file and profile directory. Accounts store keyed identifiers and salted scrypt digests. For a new production deployment set a strong, stable `KRISHIMITRA_ACCOUNT_KEY` in the server secret store. Existing installations default to the original Twilio token as their key. Preserve the original value as the account key before rotating the Twilio token or the mapping to existing accounts will change.

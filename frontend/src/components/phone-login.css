@@ -1,0 +1,73 @@
+.auth-scene {
+  min-height:100svh; display:grid; place-items:center; padding:clamp(16px,4vw,64px);
+  color:#143f32; background:url('/meadow/pattern.svg'),var(--meadow);
+}
+.auth-shell {
+  display:grid; grid-template-columns:45% 55%; width:min(100%,970px);
+  border:5px solid #ffffffc9; background:#fffef9; overflow:hidden; border-radius:36px;
+  box-shadow:0 22px 72px #14423730,0 3px 10px #2c523a12;
+}
+.auth-land {
+  position:relative; isolation:isolate; overflow:hidden; text-align:center; padding-top:74px;
+  background:linear-gradient(#a2ddf9 0%,#cfeefd 25%,#cfeefd00 51%), url('/meadow/farm.svg') 55% bottom / auto 85% no-repeat,#cfeefd;
+}
+.auth-brand {display:flex;gap:10px;justify-content:center;align-items:center;font-weight:850;font-size:clamp(32px,3.5vw,43px);line-height:1.35}
+.auth-brand span {background:#19593f;color:#ffdb65;font-size:31px;padding:9px;border-radius:45% 45% 45% 12%}
+.auth-land p {font-size:18px;font-weight:550;margin:9px 0}
+.auth-land img {position:absolute;bottom:-3%;left:50%;transform:translateX(-50%);width:86%;height:68%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 14px 10px #233d3430)}
+.auth-panel {padding:32px clamp(32px,4.5vw,66px) 35px;min-width:0;align-self:center}
+.auth-panel button {display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:650;cursor:pointer;transition:background-color .16s,box-shadow .16s}
+.auth-panel button:disabled {opacity:.52;cursor:default}
+.auth-panel button:focus-visible {outline:3px solid #327860;outline-offset:3px}
+.auth-panel .material-symbols-outlined {font-size:21px;flex:none}
+.auth-tools,.auth-links {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.auth-tools {margin-bottom:27px}
+.auth-tools>button {width:40px;height:40px;border-radius:50%;border:1px solid #d8e3dc}
+.auth-langs,.auth-methods {display:flex;gap:3px;background:#edf2eb;padding:4px;border-radius:14px}
+.auth-langs {margin-left:auto}
+.auth-langs button {min-width:47px;font-size:14px;min-height:32px;padding:3px 10px;border-radius:11px}
+.auth-langs [aria-pressed=true] {background:white;box-shadow:0 1px 4px #0f3c2720}
+.auth-panel h1 {font-size:clamp(27px,3vw,33px);font-weight:780;line-height:1.35;letter-spacing:-.02em}
+.auth-hint {margin-top:6px;line-height:1.55;color:#53685d;font-size:15px}
+.auth-methods {margin-top:22px}
+.auth-methods button {flex:1;min-height:44px;border-radius:11px;font-size:16px}
+.auth-methods [aria-pressed=true] {color:white;background:#18583f;box-shadow:0 2px 6px #153c2833}
+.auth-control {margin-top:20px}
+.auth-control label {display:block;margin-bottom:7px;font-weight:650;font-size:15px}
+.auth-field {display:flex;align-items:center;background:white;gap:14px;border:1.5px solid #bbcec0;border-radius:14px;min-height:55px;padding:0 15px}
+.auth-field:focus-within {border-color:#247758;box-shadow:0 0 0 3px #24775822}
+.auth-field strong {white-space:nowrap;border-right:1px solid #d8e2dc;padding-right:14px}
+.auth-field input {outline:none;min-width:0;width:100%;font-size:17px;padding:12px 0;color:#193a2d}
+.auth-field input[type=tel] {letter-spacing:.07em}
+.auth-field #otp {text-align:center;font-weight:700;letter-spacing:.26em;font-size:22px}
+.auth-field button {width:40px;height:44px}
+.auth-control small {display:block;margin-top:6px;color:#53685d}
+.auth-notice,.auth-private,.auth-verified {display:flex;align-items:center;gap:7px;font-size:13px;line-height:1.5;color:#51695f;margin-top:11px}
+.auth-notice .material-symbols-outlined,.auth-private .material-symbols-outlined {font-size:17px}
+.auth-private {margin-top:22px;justify-content:center;padding-top:18px;border-top:1px solid #e1e9df}
+.auth-sample,.auth-verified {background:#e8f6e9;color:#15583f;padding:10px 14px;border-radius:12px;margin:16px 0}
+.auth-sample strong {letter-spacing:.14em;margin-left:8px}
+.auth-links {margin-top:9px;font-size:14px;color:#126043}
+.auth-links button {min-height:38px}
+.auth-panel [role=alert] {margin-top:12px;color:#ab3018;font-size:14px}
+.auth-primary,.auth-secondary {width:100%;min-height:52px;border-radius:16px;font-size:17px}
+.auth-primary {background:#ffca53;color:#263625;margin-top:21px;box-shadow:0 4px 0 #eaaa332f}
+.auth-primary:hover:not(:disabled) {background:#ffbd30}
+.auth-secondary {margin-top:9px;font-size:15px;color:#166245}
+.auth-secondary:hover,.auth-tools>button:hover {background:#eef5ed}
+@media(max-width:740px) {
+  .auth-scene {padding:14px}
+  .auth-shell {display:block;max-width:490px;border-radius:26px;border-width:3px}
+  .auth-panel {padding:17px clamp(17px,5.5vw,32px) 22px}
+  .auth-land {height:clamp(108px,17svh,152px);padding:0 0 0 6%;text-align:left;display:flex;justify-content:center;flex-direction:column;
+    background:linear-gradient(95deg,#d2f3fc 3%,#e6f8eba6 48%,transparent 76%),url('/meadow/farm.svg') center 63%/cover}
+  .auth-land img {width:33%;height:115%;bottom:-18%;left:81%}
+  .auth-brand {justify-content:flex-start;font-size:clamp(22px,6vw,29px);gap:6px}
+  .auth-brand span {font-size:20px;padding:6px}
+  .auth-land p {font-size:13px;margin:5px 0;font-weight:650}
+  .auth-tools {margin-bottom:15px}
+  .auth-methods,.auth-control {margin-top:15px}
+  .auth-private {margin-top:12px;padding-top:14px;font-size:12px}
+  .auth-langs button {padding:3px 7px;min-width:42px}
+  .auth-methods button {font-size:15px}
+}

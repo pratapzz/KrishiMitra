@@ -1,6 +1,6 @@
 import type { SupportedLang } from '../i18n'
 
-export type NavTab = 'home' | 'farm' | 'crops' | 'ask' | 'more'
+export type NavTab = 'mandi' | 'home' | 'farm' | 'crops' | 'ask' | 'more'
 export type CropsSubTab = 'journey' | 'advisor' | 'leaf' | 'library'
 export type MoreSection = 'budget' | 'weather' | 'insights' | 'about'
 
@@ -257,6 +257,7 @@ export interface WeatherLocationOption {
 }
 
 export interface LeafCheckResponse {
+  source?: string
   lang: string
   automated_cv_available: boolean
   crop_label: string

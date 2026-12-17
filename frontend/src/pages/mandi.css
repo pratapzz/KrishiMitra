@@ -1,0 +1,22 @@
+.mandi{width:min(100%,760px);margin:auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.mandi section:not(.meadow-title),.mandi>.market-filter{padding:clamp(14px,3vw,24px);border-radius:24px;background:#ffffffeb;box-shadow:0 6px 22px #1c563412;display:grid;gap:14px}
+.market-filter,.mandi-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.mandi label{font-size:14px;font-weight:650;min-width:0}
+.mandi label :is(select,input){width:100%;border:1px solid #b7cec2;border-radius:13px;color:#133e32;background:#fff;padding:11px 9px;display:block;font-size:16px;min-height:48px;margin-top:6px;text-overflow:ellipsis}
+.mandi label input[aria-invalid=true]{border-color:#b53e22}
+.mandi .mandi-board{background:linear-gradient(128deg,#154c3b,#146155)!important;color:white;grid-template-columns:minmax(0,1fr)}
+.mandi-date{color:#fff3bd;font-size:14px}
+.mandi-prices{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+.mandi-prices button{border-radius:14px;background:#ffffff19;padding:11px 2px;line-height:1.4;cursor:pointer}
+.mandi-prices button[aria-pressed=true]{background:#ffce61;color:#143c2f}
+.mandi-source{display:flex;gap:7px;justify-content:space-between;font-size:13px;flex-wrap:wrap}
+.mandi a,.mandi-import,.mandi small button{text-decoration:underline;text-underline-offset:3px}
+.mandi h3,.mandi strong{display:block;font-weight:760;font-size:20px;overflow-wrap:anywhere}
+.mandi small{font-size:13px;line-height:1.5}
+.mandi-prices strong{font-size:clamp(15px,3vw,21px)}
+.mandi-result .positive,.mandi-result .negative{background:#d9f3d8;color:#175339;padding:14px 18px;border-radius:15px}
+.mandi-result .negative{background:#ffeadf;color:#87280d}
+.mandi-result :is(.positive,.negative) strong{font-size:30px}
+.mandi h4{font-weight:660}
+.mandi-import{color:#215742;text-align:left;font-size:14px}
+@media(max-width:480px){.farm-shell>nav button span:last-child{font-size:10px;line-height:1.15}.farm-shell>nav button{padding-inline:0;min-width:0}.mandi-prices small{font-size:11px}}

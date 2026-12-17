@@ -15,17 +15,17 @@ import type {
   WeatherLocationOption,
 } from '../types/krishimitra'
 
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
+export async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   // Keep manual entry usable when an external weather provider stalls.
   const res = await fetch(url, {
-    signal: url.startsWith('/api/weather/') ? AbortSignal.timeout(12000) : undefined,
+    signal: url.startsWith('/api/weather/') ? AbortSignal.timeout(url.startsWith('/api/weather/live') ? 25000 : 12000) : undefined,
     ...options,
     headers: { 'Content-Type': 'application/json', ...(options?.headers || {}),
       'X-Demo-Profile': document.querySelector('meta[name="demo"]') ? '' : sessionStorage.getItem('km-profile') || '' },
   })
   if (res.status===401 && sessionStorage.getItem('km-profile')) {
     for(const key of ['km-profile','km-ending','km-ready']) sessionStorage.removeItem(key)
-    window.location.replace('/')
+    window.location.replace('/?login=1')
   }
   if (!res.ok) {
     let message = `Request failed (${res.status})`

@@ -110,3 +110,7 @@ class LeafCheckPayload(BaseModel):
     image: str = ""
     has_image: bool = False
     lang: str = "bn"
+
+
+class SpeechPayload(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)

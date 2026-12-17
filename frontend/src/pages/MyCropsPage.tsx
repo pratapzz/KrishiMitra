@@ -1,3 +1,5 @@
+import { GeminiControl } from '../components/GeminiControl'
+import { consult, connected, modelName } from '../api/gemini'
 import { MeadowTitle } from '../components/MeadowTitle'
 import bounds from '../bounds.json'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -198,6 +200,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
 
   useEffect(() => {
     if (!leafResult) return
+    if (leafResult.source) return
     api
       .checkLeafObservation({
         image:leafPhotoPreview?.split(',')[1],
@@ -1046,6 +1049,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
       {subTab === 'leaf' && (
         <div className="flex flex-col gap-gutter-md">
           <MeadowTitle scene="leaf" title={t('crops.leaf.title')} subtitle={t('crops.leaf.subtitle')} />
+          <GeminiControl disabled={checking}/>
 
           <form
             onSubmit={async (e) => {
@@ -1059,13 +1063,22 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
               try {
                 setChecking(true)
                 setLeafResult(null)
-                const res = await api.checkLeafObservation({
-                  image:leafPhotoPreview?.split(',')[1],
-                  crop_name: leafCrop,
-                  symptoms: leafSymptoms,
-                  has_image: Boolean(leafPhotoName),
-                  lang: currentLang,
+                const image = leafPhotoPreview?.split(',')[1]
+                const local = () => api.checkLeafObservation({
+                  image, crop_name:leafCrop, symptoms:leafSymptoms, has_image:Boolean(leafPhotoName), lang:currentLang,
                 })
+                let res: LeafCheckResponse
+                if (connected() && image) {
+                  try {
+                    const result = await consult(JSON.stringify({crop:leafCrop,symptoms:leafSymptoms}),currentLang,image)
+                    if (result.kind!=='farm') throw Error()
+                    res = {source:modelName, lang:currentLang, automated_cv_available:true, crop_label:leafCrop,
+                      has_image:true, symptoms_recorded:leafSymptoms, summary:result.answer,
+                      safety_notice:t('gem.safety'), next_steps:result.steps, recommend_kvk:true}
+                  } catch {
+                    res = {...await local(), source:t('gem.local')}
+                  }
+                } else res = await local()
                 setLeafResult(res)
                 requestAnimationFrame(()=>resultPanel.current?.scrollIntoView({block:'center'}))
               } catch {
@@ -1140,7 +1153,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                   <button
                     type="button"
                     onClick={
-                      leafVoice.isListening ? leafVoice.stopListening : leafVoice.startListening
+                      leafVoice.isListening ? leafVoice.stopListening : () => leafVoice.startListening()
                     }
                     className={`inline-flex items-center gap-1.5 min-h-10 px-gutter-md rounded-full font-label text-label-md text-on-primary transition-colors duration-150 ${
                       leafVoice.isListening ? 'bg-error' : 'bg-primary hover:bg-primary-deep'
@@ -1184,6 +1197,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                 </h3>
               </div>
               <p className="font-title text-title-md text-on-mint-container">
+                {leafResult.source && <strong className="block">{leafResult.source}</strong>}
                 {leafResult.summary}
               </p>
               <div className="bg-yellow-container text-on-yellow-container rounded-md p-gutter-sm font-body text-body-md">

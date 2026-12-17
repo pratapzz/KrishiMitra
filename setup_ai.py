@@ -21,3 +21,17 @@ if __name__ == "__main__":
         if hashlib.sha256(tmp.read_bytes()).hexdigest() != checksum:
             raise ValueError("Unexpected model checksum")
         tmp.replace(dest)
+
+    # Optional non-commercial Bengali speech model. See README for licensing.
+    if "--bengali-voice" in sys.argv:
+        base = ("https://huggingface.co/PRAMSSS/mms-tts-bengali-webgpu/resolve/"
+                "68ee57436a2334b24fac053d90a03b11dddc2453/")
+        for name, target, sha in [
+            ("onnx/model.onnx", "bn.onnx", "27c123fe208a60dee69ec1e86d627dab5fa7f7de2575950fad0af7235e41e0db"),
+            ("vocab.json", "bn.json", "73737932cbe667f6da07f805ad74b3ddcfbaba2f77845cfca83086b1e4dbeafe"),
+        ]:
+            tmp = folder / (target + ".part")
+            urllib.request.urlretrieve(base + name, tmp)
+            if hashlib.sha256(tmp.read_bytes()).hexdigest() != sha:
+                raise ValueError("Unexpected Bengali speech model checksum")
+            tmp.replace(folder / target)

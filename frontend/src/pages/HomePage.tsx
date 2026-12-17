@@ -17,7 +17,7 @@ interface HomePageProps {
   userName: string
   currentLang: SupportedLang
   liveWeather: LiveWeatherData | null
-  weatherLoading: boolean
+  weatherLoading: 'locating' | 'fetching' | null
   weatherError: string | null
   lastWeatherUpdatedAt: string | null
   onUseGps: () => void

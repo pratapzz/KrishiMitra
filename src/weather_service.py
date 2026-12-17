@@ -161,6 +161,7 @@ def _reverse_geocode_free(client: httpx.Client, lat: float, lon: float, lang: st
     try:
         resp = client.get(
             BIGDATACLOUD_REVERSE_URL,
+            timeout=min(client.timeout.read or 3.0, 3.0),
             params={"latitude": lat, "longitude": lon, "localityLanguage": normalize_lang(lang)},
         )
         if resp.status_code == 200:
@@ -521,7 +522,7 @@ def fetch_live_weather(
     latitude: float,
     longitude: float,
     lang: str = "en",
-    timeout_seconds: float = 8.0,
+    timeout_seconds: float = 18.0,
 ) -> dict[str, Any]:
     """Fetch live weather for GPS coordinates via Google Weather API or Open-Meteo fallback."""
     lat, lon = _validate_coordinates(latitude, longitude)

@@ -6,6 +6,7 @@ import sys
 
 import numpy as np
 from src.assistant import FAQ_TOPICS
+from backend.farm_guide import GUIDE, localized
 from src.crop_information import list_all_crops, get_crop_info
 
 MODEL = Path(__file__).resolve().parents[1] / "models" / "mitra"
@@ -44,7 +45,7 @@ def index():
             pooled = (hidden * mask[:, :, None]).sum(axis=1)
             return pooled / np.linalg.norm(pooled, axis=1, keepdims=True)
 
-        entries = []
+        entries = [(q, topic) for topic, data in GUIDE.items() for q in data[0]]
         for lang in ("en", "bn", "hi"):
             entries.extend((item["title"][lang], item["id"]) for item in FAQ_TOPICS)
             entries.extend((crop["display_name"], crop["label"]) for crop in list_all_crops(lang))
@@ -76,7 +77,10 @@ def respond(question, lang, result):
         if scores[best] >= 0.90:
             topic = entries[best][1]
             faq = next((t for t in FAQ_TOPICS if t["id"] == topic), None)
-            match = faq["answer"][lang] if faq else get_crop_info(topic, lang)["description"]
+            if topic in GUIDE:
+                match = localized(GUIDE[topic][1:], lang)
+            else:
+                match = faq["answer"][lang] if faq else get_crop_info(topic, lang)["description"]
     if lang == "en" and apple_available() and not match:
         try:
             answer = subprocess.run([HELPER], input=f"Reference: {match or 'None'}\nQuestion: {question}",

@@ -120,12 +120,18 @@ def test_google_weather_primary_when_key_configured(monkeypatch: pytest.MonkeyPa
     assert any("currentConditions:lookup" in u for u in called_urls)
 
 
-def test_open_meteo_fallback_without_google_key(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("geocode_timeout", [False, True])
+def test_open_meteo_fallback_without_google_key(
+    monkeypatch: pytest.MonkeyPatch, geocode_timeout: bool
+) -> None:
     """Without a Google key, Open-Meteo + reverse geocode serve live weather."""
     monkeypatch.delenv("GOOGLE_WEATHER_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
 
-    def fake_get(self: httpx.Client, url: str, params: dict[str, Any] | None = None) -> _FakeResponse:
+    def fake_get(
+        self: httpx.Client, url: str, params: dict[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> _FakeResponse:
         if "open-meteo.com" in url:
             return _FakeResponse(
                 200,
@@ -162,6 +168,9 @@ def test_open_meteo_fallback_without_google_key(monkeypatch: pytest.MonkeyPatch)
                 },
             )
         if "bigdatacloud.net" in url:
+            assert timeout == 3.0
+            if geocode_timeout:
+                raise httpx.ReadTimeout("slow reverse lookup")
             return _FakeResponse(
                 200,
                 {"city": "Barasat", "principalSubdivision": "West Bengal", "countryName": "India"},
@@ -185,7 +194,10 @@ def test_open_meteo_fallback_without_google_key(monkeypatch: pytest.MonkeyPatch)
     assert res["condition_category"] == "rainy"
     assert res["rainfall"] == 0.0
     assert res["forecast"][0]["rain"] == 0.4
-    assert res["location_name"] == "Barasat, West Bengal"
+    if geocode_timeout:
+        assert "22.72" in res["location_name"] and "88.48" in res["location_name"]
+    else:
+        assert res["location_name"] == "Barasat, West Bengal"
 
 
 def test_fastapi_live_weather_and_location_search_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,3 +1,5 @@
+import { MandiPage } from './pages/MandiPage'
+import { locateForWeather } from './location'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from './api/client'
@@ -40,7 +42,7 @@ function getInitialParams(): {
   const rawSub = params.get('sub')
   const rawSec = params.get('sec')
   const rawLang = params.get('lang')
-  const validTabs: NavTab[] = ['home', 'farm', 'crops', 'ask', 'more']
+  const validTabs: NavTab[] = ['mandi', 'home', 'farm', 'crops', 'ask', 'more']
   const validSubs: CropsSubTab[] = ['journey', 'advisor', 'leaf', 'library']
   const validSecs: MoreSection[] = ['budget', 'weather', 'insights', 'about']
   const validLangs: SupportedLang[] = ['bn', 'en', 'hi']
@@ -67,7 +69,7 @@ export function App() {
 function logout() {
   void fetch('/api/auth/logout',{method:'POST',keepalive:true,headers:{'X-Demo-Profile':sessionStorage.getItem('km-profile')||''}})
   for (const key of ['km-profile','km-ending','km-ready','km-place','km-weather-town']) sessionStorage.removeItem(key)
-  window.location.replace('/')
+  window.location.replace('/?login=1')
 }
 
 function FarmApp() {
@@ -81,7 +83,7 @@ function FarmApp() {
   function finishSetup() {
     sessionStorage.setItem('km-ready','1')
     setOnboardingStep('done')
-    setActiveTab('home')
+    setActiveTab(initialParams.tab === 'ask' || initialParams.tab === 'mandi' ? initialParams.tab : 'home')
     window.scrollTo(0,0)
   }
 
@@ -106,7 +108,7 @@ function FarmApp() {
   const [soil,setSoil] = useState<Record<string,number> | null>(null)
   const [manualWeather, setManualWeather] = useState<ManualWeatherProfile | null>(null)
   const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null)
-  const [weatherLoading, setWeatherLoading] = useState(false)
+  const [weatherLoading, setWeatherLoading] = useState<'locating' | 'fetching' | null>(null)
   const [weatherErrorKey, setWeatherError] = useState<string | null>(null)
   const weatherError = weatherErrorKey ? t(weatherErrorKey) : null
   const [lastWeatherUpdatedAt, setLastWeatherUpdatedAt] = useState<string | null>(null)
@@ -139,7 +141,7 @@ function FarmApp() {
   const fetchWeatherByCoords = useCallback(
     async (lat: number, lon: number, langOverride?: SupportedLang) => {
       const request = ++weatherRequest.current
-      setWeatherLoading(true)
+      setWeatherLoading('fetching')
       setWeatherError(null)
       try {
         const live = await api.getLiveWeather(lat, lon, langOverride ?? currentLang)
@@ -154,44 +156,26 @@ function FarmApp() {
       } catch {
         if (request === weatherRequest.current) setWeatherError('home.weatherFallback')
       } finally {
-        if (request === weatherRequest.current) setWeatherLoading(false)
+        if (request === weatherRequest.current) setWeatherLoading(null)
       }
     },
     [currentLang],
   )
 
   const fetchLiveWeather = useCallback(async () => {
-    sessionStorage.removeItem('km-weather-town')
     const pending = ++weatherRequest.current
-    setLiveWeather(null)
-    setManualWeather(null)
-    setLastWeatherUpdatedAt(null)
-    placeLabel.current = undefined
-    setWeatherLoading(true)
+    setWeatherLoading('locating')
     setWeatherError(null)
     try {
-      const position = await new Promise<GeolocationPosition>((resolve,reject)=>{
-        const gps = navigator.geolocation
-        if (!gps) return reject({code:2})
-        let watch:number | undefined
-        const stop = () => {
-          window.clearTimeout(timer)
-          if (watch !== undefined) gps.clearWatch(watch)
-        }
-        const timer = window.setTimeout(()=>{stop();reject({code:3})},30000)
-        try {
-          watch = gps.watchPosition(pos=>{stop();resolve(pos)},error=>{
-            if (error.code === 1) {stop();reject(error)}
-          },{enableHighAccuracy:true,maximumAge:0,timeout:28000})
-          gps.getCurrentPosition(pos=>{stop();resolve(pos)},error=>{
-            if (error.code === 1) {stop();reject(error)}
-          },{enableHighAccuracy:false,maximumAge:0,timeout:12000})
-        } catch (error) {stop();reject(error)}
-      })
+      if (!navigator.geolocation) throw new Error('Geolocation unavailable')
+      const position = await locateForWeather(navigator.geolocation)
       if (pending !== weatherRequest.current) return
-      placeLabel.current = undefined
+      sessionStorage.removeItem('km-weather-town')
       sessionStorage.removeItem('km-place')
-
+      placeLabel.current = undefined
+      setLiveWeather(null)
+      setManualWeather(null)
+      setLastWeatherUpdatedAt(null)
       await fetchWeatherByCoords(position.coords.latitude,position.coords.longitude)
     } catch (err) {
       if (pending !== weatherRequest.current) return
@@ -199,9 +183,28 @@ function FarmApp() {
       const reason = !navigator.geolocation ? 'home.weatherGeoUnsupported' :
         code === 1 ? 'home.weatherGeoDenied' : code === 3 ? 'home.geoTimeout' : 'home.geoUnavailable'
       setWeatherError(reason)
-      setWeatherLoading(false)
+      setWeatherLoading(null)
     }
   }, [fetchWeatherByCoords])
+
+  // Resume automatically when the user enables location in site settings.
+  useEffect(() => {
+    if (weatherErrorKey !== 'home.weatherGeoDenied' || !navigator.permissions) return
+    let active = true
+    let permission: PermissionStatus | undefined
+    function onChange() {
+      if (permission?.state === 'granted') void fetchLiveWeather()
+    }
+    navigator.permissions.query({ name: 'geolocation' }).then(status => {
+      if (!active) return
+      permission = status
+      status.addEventListener('change', onChange)
+    }).catch(() => { /* Some browsers only support an explicit retry. */ })
+    return () => {
+      active = false
+      permission?.removeEventListener('change', onChange)
+    }
+  }, [weatherErrorKey, fetchLiveWeather])
 
   const handleSelectManualLocation = useCallback(
     async (loc: WeatherLocationOption) => {
@@ -239,7 +242,7 @@ function FarmApp() {
   const handleLanguageChange = async (lang: SupportedLang) => {
     i18n.changeLanguage(lang)
     persistLanguage(lang)
-    if (liveWeather) {
+    if (liveWeather && !weatherLoading) {
       fetchWeatherByCoords(liveWeather.latitude, liveWeather.longitude, lang)
     }
     if (summary?.profile && summary.profile.preferred_language !== lang) {
@@ -412,6 +415,7 @@ function FarmApp() {
 
         {summary && (
           <>
+            {activeTab === 'mandi' && <MandiPage summary={summary}/>}
             {activeTab === 'home' && (
               <HomePage
                 summary={summary}
@@ -458,7 +462,7 @@ function FarmApp() {
             )}
 
             {activeTab === 'ask' && (
-              <AskMitraPage soil={soil} weather={manualWeather} medians={summary.dataset_medians} key={currentLang}
+              <AskMitraPage forecast={liveWeather?.forecast} soil={soil} weather={manualWeather} medians={summary.dataset_medians} key={currentLang}
                 currentLang={currentLang}
                 autoListenOnOpen={autoListenAsk}
                 onConsumedAutoListen={() => setAutoListenAsk(false)}
@@ -476,13 +480,13 @@ function FarmApp() {
                 onLanguageChange={handleLanguageChange}
                 manualWeather={manualWeather}
                 liveWeather={liveWeather}
-                weatherLoading={weatherLoading}
+                weatherLoading={!!weatherLoading}
                 weatherError={weatherError}
                 onFetchLiveWeather={fetchLiveWeather}
                 datasetMedians={summary.dataset_medians}
                 onApplyWeather={(w) => {
                   weatherRequest.current++
-                  setWeatherLoading(false)
+                  setWeatherLoading(null)
                   setManualWeather(w)
                   handleNavigate('crops', 'advisor')
                 }}

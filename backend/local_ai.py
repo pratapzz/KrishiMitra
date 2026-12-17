@@ -59,6 +59,14 @@ def respond(question, lang, result):
     if result.get("matched_topic") != "fallback" and question.strip().lower() not in ("rice", "ধান"):
         return result
     question = question[:800]
+    if not (MODEL / "model.onnx").exists():
+        # Resolve exact crop names in any supported language on small hosts.
+        name = question.strip().casefold()
+        for language in ("en", "bn", "hi"):
+            for crop in list_all_crops(language):
+                if name == crop["label"] or name in crop["display_name"].casefold().split(" / "):
+                    return dict(result, answer=get_crop_info(crop["label"], lang)["description"],
+                                matched_topic=crop["label"], mode="Guide", recommend_kvk=False)
     search = index()
     match = None
     if search:

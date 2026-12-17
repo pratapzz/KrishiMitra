@@ -35,7 +35,7 @@ Use fictional farm details. Start with My Crops → Crop Advisor and try the exa
 
 ## Hosting
 
-The Docker build serves the interface and API together. It downloads checksum-verified leaf and search models. Deploy the Render blueprint in `render.yaml` or build locally with `docker build -t krishimitra .` and run `docker run --rm -p 10000:10000 krishimitra`. Verify `/api/health` and test a prediction after launch. Use HTTPS for camera, microphone and location.
+The Docker build serves the interface and API together. It downloads the checksum-verified leaf model. The free service uses multilingual guide and crop-name lookup to stay within 512 MB. The larger optional E5 search model runs locally. Deploy the Render blueprint in `render.yaml` or build locally with `docker build -t krishimitra .` and run `docker run --rm -p 10000:10000 krishimitra`. Verify `/api/health` and test a prediction after launch. Use HTTPS for camera, microphone and location.
 
 The free demo uses temporary SQLite storage. Restarts or redeploys can erase records. Guest profiles are browser-specific. Use a persistent volume with KRISHIMITRA_DB_PATH and configure verified access before storing real farm records. See [SMS configuration](DEMO.md#sms-login). Keep credentials in host environment settings.
 

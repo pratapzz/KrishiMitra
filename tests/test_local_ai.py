@@ -35,3 +35,10 @@ def test_multilingual_retrieval():
                               ("गेहूँ", "hi", "fallback")]:
         result = local_ai.respond(text, lang, {"matched_topic": "fallback"})
         assert result["matched_topic"] == topic
+
+
+def test_small_host_without_search_weights(monkeypatch, tmp_path):
+    monkeypatch.setattr(local_ai, "MODEL", tmp_path)
+    result = local_ai.respond("ধান", "bn", {"matched_topic": "fallback"})
+    assert result["matched_topic"] == "rice"
+    assert result["answer"] and result["mode"] == "Guide"

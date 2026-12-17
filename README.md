@@ -53,3 +53,7 @@ npm --prefix frontend run build
 ## Limits
 
 Educational decision support. The crop classifier covers 22 crops and 2,200 observations. Indian crop history adds regional context. Leaf screening covers 38 classes and cannot diagnose rice diseases. Confirm field decisions with a local agriculture specialist.
+
+## Android testing
+
+Run **Actions → Android test APK → Run workflow**. Extract the APK from the artifact on an Android 7+ device. The launcher opens the hosted site in a Custom Tab or the default browser. Internet access is required. Browser permissions control the camera, speech and location features. Each build uses a temporary test key, so uninstall an older APK before installing a new one. Keep production signing keys separate.

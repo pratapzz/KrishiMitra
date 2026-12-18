@@ -1,0 +1,6 @@
+{
+  "appId": "app.krishimitra.mobile",
+  "appName": "KrishiMitra",
+  "webDir": "../frontend/dist",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

@@ -99,7 +99,7 @@ def select(question, lang, search, result):
         topic = "nutrition"
     elif re.search(r"আগাছা|weed|खरपतवार", q):
         topic = "weeds"
-    elif re.search(r"অঙ্কুর|অংকুর|germinat|अंकुर", q):
+    elif re.search(r"অঙ্কুর|অংকুর|বীজ.*চারা.*(?:বের|গজ|উঠ)|germinat|अंकुर", q):
         topic = "seeds"
     elif rice and re.search(r"কাট|পাকা|harvest|कटाई", q):
         topic = "harvest"

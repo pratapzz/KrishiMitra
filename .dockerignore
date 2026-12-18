@@ -12,3 +12,6 @@ models/mitra
 models/leaf/*.onnx
 *.part
 .streamlit
+
+mobile/
+docs/screens/

@@ -1,3 +1,4 @@
+import {serviceFetch} from './api/transport'
 import { MandiPage } from './pages/MandiPage'
 import { locateForWeather } from './location'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -64,7 +65,7 @@ export function App() {
   useEffect(()=>{
     if(!resuming)return
     const controller=new AbortController()
-    fetch('/api/auth/google/resume',{method:'POST',signal:controller.signal})
+    serviceFetch('/api/auth/google/resume',{method:'POST',signal:controller.signal})
       .then(r=>r.ok?r.json():null).then(data=>{
         if(!controller.signal.aborted&&data?.token){
           sessionStorage.setItem('km-profile',data.token)
@@ -82,7 +83,7 @@ export function App() {
 
 async function logout() {
   window.google?.accounts.id.disableAutoSelect()
-  await fetch('/api/auth/logout',{method:'POST',keepalive:true,headers:{'X-Demo-Profile':sessionStorage.getItem('km-profile')||''}}).catch(()=>{})
+  await serviceFetch('/api/auth/logout',{method:'POST',keepalive:true,headers:{'X-Demo-Profile':sessionStorage.getItem('km-profile')||''}}).catch(()=>{})
   returnToLogin()
 }
 

@@ -1,0 +1,14 @@
+{
+  "name": "krishimitra-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "sync": "npm --prefix ../frontend run build && cap sync android",
+    "android": "npm run sync && cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  }
+}

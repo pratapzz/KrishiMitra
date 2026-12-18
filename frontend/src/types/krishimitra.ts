@@ -257,7 +257,8 @@ export interface WeatherLocationOption {
 }
 
 export interface LeafCheckResponse {
-  source?: string
+  assessment?: 'match'|'uncertain'|'tentative'|'unsupported'|'conflict'|'lighting'|'unavailable'
+  reviewed?: boolean
   lang: string
   automated_cv_available: boolean
   crop_label: string

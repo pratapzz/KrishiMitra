@@ -63,3 +63,8 @@ models/leaf/*.onnx
 *.idsig
 *.p12
 *.jks
+
+# Machine-local Android settings
+**/google-services.json
+*.keystore
+local.properties

@@ -48,3 +48,8 @@ def test_suggested_questions_use_their_own_answers(lang):
         body = {"lang": lang, "question": item["title"][lang]}
         result = client.post("/api/assistant/ask", json=body).json()
         assert result["answer"] == item["answer"][lang]
+
+
+def test_seed_question_without_optional_search():
+    from backend.farm_guide import select
+    assert select("বীজ থেকে চারা বের হচ্ছে না", "bn", None, {}) == ("seeds", "Guide")

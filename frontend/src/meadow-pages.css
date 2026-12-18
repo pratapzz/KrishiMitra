@@ -166,3 +166,21 @@
 }
 
 .welcome-land .welcome-brand img.brand-icon{position:static;width:34px;height:34px;z-index:auto;animation:none;object-fit:contain}
+
+.leaf-workspace{scroll-margin-top:88px}
+.leaf-outcome,.leaf-form{outline:none}
+.leaf-outcome{color:var(--ink);background:linear-gradient(145deg,#fffbe4,#f6fcff 48%,#e2f5ff);border:1px solid #fff;box-shadow:0 10px 34px #17496817}
+.leaf-heading{display:flex;align-items:center;gap:16px}
+.leaf-heading img{width:clamp(84px,24vw,132px);aspect-ratio:1;object-fit:contain;background:#e3efdf;border:3px solid white;border-radius:22px}
+.leaf-heading h3{font-weight:750;font-size:clamp(17px,3vw,22px);margin-bottom:10px}
+.leaf-finding{font-size:clamp(20px,3vw,26px);font-weight:680;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.leaf-actions{display:grid;gap:10px;counter-reset:step}
+.leaf-actions li{display:flex;align-items:start;gap:12px;line-height:1.6;overflow-wrap:anywhere}
+.leaf-actions li::before{counter-increment:step;content:counter(step);border-radius:50%;background:#ffdf8b;min-width:28px;text-align:center;font-weight:750}
+.leaf-privacy{display:flex;align-items:start;gap:10px;font-size:13px;line-height:1.5;color:#365065;cursor:pointer}
+.farm-shell .leaf-privacy input[type=checkbox]{appearance:auto;flex:none;width:18px;height:18px;min-height:0;accent-color:#375b79;margin-top:2px}
+.leaf-workspace:has(.leaf-outcome){min-height:calc(100dvh - 175px)}
+@media(max-width:760px){
+  .leaf-workspace{scroll-margin-top:14px}
+  .leaf-workspace:has(.leaf-outcome){min-height:calc(100dvh - 110px)}
+}

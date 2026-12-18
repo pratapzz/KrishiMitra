@@ -1,3 +1,4 @@
+import {serviceFetch} from '../api/transport'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupportedLang } from '../i18n'
 
@@ -111,7 +112,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
     if (language !== 'bn') return native()
     try {
       if (cached.current?.text !== clean) {
-        const response = await fetch('/api/assistant/speech', {
+        const response = await serviceFetch('/api/assistant/speech', {
           method: 'POST', signal,
           headers: {'Content-Type': 'application/json', 'X-Demo-Profile': sessionStorage.getItem('km-profile') ?? ''},
           body: JSON.stringify({text: clean}),

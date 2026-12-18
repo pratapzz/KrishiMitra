@@ -48,7 +48,7 @@ export function GeminiControl({disabled,feature,onEnable}:{disabled:boolean,feat
       <strong>{t('signin.'+feature)}</strong>
       <div aria-live="polite">{left}</div>
       {data.enabled&&!remaining&&<p>{t('signin.reset')}</p>}
-      {data.enabled&&<label><input type="checkbox" disabled={disabled} checked={on}
+      {data.enabled&&feature==='chat'&&<label><input type="checkbox" disabled={disabled} checked={on}
         onChange={e=>{check(e.target.checked);allowCloud(e.target.checked);if(e.target.checked)onEnable?.()}}/>{t('signin.consent')}</label>}
     </div>
   </div>

@@ -1,3 +1,4 @@
+import {serviceFetch} from './transport'
 import type {
   AssistantResponse,
   BudgetSummary,
@@ -17,7 +18,7 @@ import type {
 
 export async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   // Keep manual entry usable when an external weather provider stalls.
-  const res = await fetch(url, {
+  const res = await serviceFetch(url, {
     signal: url.startsWith('/api/weather/') ? AbortSignal.timeout(url.startsWith('/api/weather/live') ? 25000 : 12000) : undefined,
     ...options,
     headers: { 'Content-Type': 'application/json', ...(options?.headers || {}),
@@ -88,7 +89,7 @@ export const api = {
       lang: string
     },
   ): Promise<void> => {
-    const res = await fetch(`/api/reports/${format}`, {
+    const res = await serviceFetch(`/api/reports/${format}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Demo-Profile':sessionStorage.getItem('km-profile')||'' },
       body: JSON.stringify(payload),

@@ -2,7 +2,13 @@
 
 The primary application uses React in `frontend` and FastAPI in `backend`. The browser calls same-origin API routes. The server uses the crop pipeline, local language search, photo screening, weather services and SQLite. The Streamlit interface below is an optional analysis tool.
 
-## Training and analysis
+## Serving a farmer request
+
+The [Android project](../mobile) bundles the same React build inside Capacitor. Its native bridge calls the HTTPS service and uses Android Credential Manager for Google identity. The server verifies the Google token and a single-use nonce before issuing a session. A verified email can access the same farm with the separate KrishiMitra password.
+
+For a leaf photo, the client resizes the image before sending it to the service. The server checks image quality and compares two views using MobileNet. A classifier trained on field photographs can offer a tentative hint. If the outcome is unclear, the interface can request a second review when sharing is enabled and quota remains. A provider failure leaves the original guidance available.
+
+See [operations](OPERATIONS.md) for storage options and external data dependencies.
 
 ## Overview
 KrishiMitra AI is a modular Python machine learning application built for **Doomsnight 2026 (GDG On Campus NSEC)** under the problem statement **AI-Based Smart Crop Recommendation System (Tier 1)**.

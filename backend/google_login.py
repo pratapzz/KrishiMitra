@@ -1,4 +1,4 @@
-"""Google identity plus a separate application password."""
+"""Google sign-in and optional verified-email login for the same farmer."""
 from contextlib import closing
 import hashlib
 import hmac
@@ -62,6 +62,7 @@ def account(key, new=None):
 
 class Credential(BaseModel):
     credential: SecretStr
+    remember: bool = True
 
 
 def verify(value):
@@ -71,27 +72,76 @@ def verify(value):
 
 
 @router.post("/verify")
-def start(body: Credential, request: Request):
+def start(body: Credential, request: Request, response: Response):
     if not client_id():
         raise HTTPException(503)
     phone.limited(request, request.client.host, "google")
     try:
         claims = verify(body.credential.get_secret_value())
-        if not claims.get("email_verified") or not claims.get("sub"):
+        if claims.get("email_verified") is not True or not claims.get("sub") or not claims.get("email"):
             raise ValueError()
         consume(claims["nonce"], False)
     except Exception:
         raise HTTPException(401) from None
     owner = "google-" + hashlib.sha256(claims["sub"].encode()).hexdigest()
-    first = account(owner) is None
-    return {"challenge":ticket(owner),"first":first}
+    email = digest_email(claims["email"])
+    if account(owner):
+        associate(email, owner)
+        return signed_in(owner, body.remember, request, response)
+    return {"challenge":ticket((owner,email)),"first":True}
+
+
+def digest_email(address):
+    return hashlib.sha256(address.strip().lower().encode()).digest()
+
+
+def associate(email, owner=None):
+    # Only a Google-verified address can be linked. Never select a Google identity by email.
+    if cloud_store.enabled():
+        with cloud_store.transaction() as db:
+            if owner:
+                db.execute("UPDATE krishi_private.farmers SET email_digest=%s WHERE id=%s AND email_digest IS DISTINCT FROM %s AND NOT EXISTS (SELECT 1 FROM krishi_private.farmers WHERE email_digest=%s)",(email,owner,email,email))
+                return
+            return db.execute("SELECT id,salt,digest FROM krishi_private.farmers WHERE email_digest=%s",(email,)).fetchone()
+    with closing(phone.database()) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS verified_email (email BLOB PRIMARY KEY, owner TEXT UNIQUE NOT NULL)")
+        if owner:
+            db.execute("INSERT OR IGNORE INTO verified_email VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET email=excluded.email",(email,owner))
+            return
+        return db.execute("SELECT id,salt,digest FROM accounts JOIN verified_email ON owner=id WHERE email=?",(email,)).fetchone()
+
+
+def signed_in(owner, remember, request, response):
+    phone.remembered(request,response,replace=owner if remember else "")
+    response.headers["Cache-Control"]="no-store"
+    return {"token":phone.issue(owner)}
+
+
+class EmailLogin(BaseModel):
+    email: str
+    password: SecretStr
+    remember: bool = True
+
+
+@router.post("/email")
+def email_login(body: EmailLogin,request: Request,response: Response):
+    email = digest_email(body.email)
+    phone.limited(request,email,"email")
+    password = body.password.get_secret_value()
+    if len(body.email)>320 or not 10<=len(password)<=128:
+        raise HTTPException(401)
+    row = associate(email)
+    check = phone.password_hash(password,row[1] if row else bytes(16))
+    if not row or not hmac.compare_digest(check,row[2]):
+        raise HTTPException(401)
+    return signed_in(row[0],body.remember,request,response)
 
 
 @router.post("/resume")
 def resume(request: Request, response: Response):
     response.headers["Cache-Control"]="no-store"
-    owner=phone.remembered(request,response) if client_id() else ""
-    if not owner or not account(owner):
+    owner=phone.remembered(request,response)
+    if not owner.startswith("google-") or not account(owner):
         return {"token":None}
     return {"token":phone.issue(owner)}
 
@@ -105,20 +155,15 @@ class Unlock(BaseModel):
 
 @router.post("/unlock")
 def unlock(body: Unlock, request: Request, response: Response):
-    owner = consume(body.challenge, True)
+    owner,email = consume(body.challenge, True)
     phone.limited(request,owner,"unlock")
     password = unicodedata.normalize("NFC",body.password.get_secret_value())
-    stored = account(owner)
     if not 10 <= len(password) <= 128 or not password.strip():
         raise HTTPException(400)
-    if not stored:
-        if not body.confirm or password != unicodedata.normalize("NFC",body.confirm.get_secret_value()):
-            raise HTTPException(400)
-        salt = secrets.token_bytes(16)
-        if not account(owner,(salt,phone.password_hash(password,salt))):
-            raise HTTPException(409)
-    elif not hmac.compare_digest(phone.password_hash(password,stored[0]),stored[1]):
-        return {"retry":ticket(owner)}
-    phone.remembered(request,response,replace=owner if body.remember else "")
-    response.headers["Cache-Control"]="no-store"
-    return {"token":phone.issue(owner)}
+    if not body.confirm or password != unicodedata.normalize("NFC",body.confirm.get_secret_value()):
+        raise HTTPException(400)
+    salt = secrets.token_bytes(16)
+    if not account(owner,(salt,phone.password_hash(password,salt))):
+        raise HTTPException(409)
+    associate(email,owner)
+    return signed_in(owner,body.remember,request,response)

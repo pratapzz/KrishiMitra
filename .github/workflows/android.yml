@@ -6,18 +6,43 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: |
-          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          fi
-          bash android/build.sh
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Bundle React in Capacitor
+        run: |
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix mobile ci --no-audit --no-fund
+          npm --prefix mobile run sync
+      - name: Build Android app
+        working-directory: mobile/android
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
+          bash gradlew --no-daemon assembleDebug
+      - name: Check signing, package and local assets
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk KrishiMitra.apk
+          apksigner verify --verbose --print-certs KrishiMitra.apk
+          aapt dump badging KrishiMitra.apk > "$RUNNER_TEMP/package.txt"
+          grep "package: name='app.krishimitra.mobile'" "$RUNNER_TEMP/package.txt"
+          grep "launchable-activity:" "$RUNNER_TEMP/package.txt"
+          unzip -p KrishiMitra.apk assets/public/index.html | cmp - frontend/dist/index.html
       - uses: actions/upload-artifact@v4
         with:
           name: KrishiMitra-test
-          path: android/KrishiMitra.apk
+          path: KrishiMitra.apk
           if-no-files-found: error

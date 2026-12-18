@@ -18,10 +18,13 @@ def test_switch_account(client,monkeypatch):
     prefix="/api/auth/google/"
     def login(subject,first):
         nonce=client.get(prefix+"config").json()["nonce"]
-        monkeypatch.setattr(google_login,"verify",lambda s:dict(sub=subject,email_verified=True,nonce=nonce))
+        monkeypatch.setattr(google_login,"verify",lambda s:dict(sub=subject,email=subject+"@example.org",email_verified=True,nonce=nonce))
         ticket=client.post(prefix+"verify",json={"credential":"mock"}).json()
-        assert ticket["first"]==first
+        assert ticket.get("first",False)==first
         assert client.post(prefix+"verify",json={"credential":"mock"}).status_code==401
+        if not first:
+            assert "challenge" not in ticket
+            return {"X-Demo-Profile":ticket["token"]}
         fields=dict(password="example-password",challenge=ticket["challenge"])
         if first:fields["confirm"]=fields["password"]
         else:
@@ -79,7 +82,7 @@ def test_greeting_never_masks_farming_questions():
 def test_remember_me(client,monkeypatch,remember):
     path="/api/auth/google/"
     nonce=client.get(path+"config").json()["nonce"]
-    monkeypatch.setattr(google_login,"verify",lambda _:dict(sub="remember",email_verified=True,nonce=nonce))
+    monkeypatch.setattr(google_login,"verify",lambda _:dict(sub="remember",email="remember@example.org",email_verified=True,nonce=nonce))
     challenge=client.post(path+"verify",json={"credential":"mock"}).json()["challenge"]
     r=client.post(path+"unlock",json=dict(password="example-password",confirm="example-password",challenge=challenge,remember=remember))
     assert r.is_success
@@ -114,3 +117,23 @@ def test_introductions_in_each_language(client,lang,hello,identity,capability,wh
 def test_basic_chat_variations(client,lang,question):
     response=client.post('/api/assistant/ask',json=dict(question=question,lang=lang))
     assert response.json()['matched_topic']=='small_talk'
+
+def test_verified_email_and_returning_google(client,monkeypatch):
+    path="/api/auth/google/"
+    def google():
+        nonce=client.get(path+"config").json()["nonce"]
+        monkeypatch.setattr(google_login,"verify",lambda _:dict(sub="email-owner",email="Farm@example.org",email_verified=True,nonce=nonce))
+        return client.post(path+"verify",json={"credential":"mock"}).json()
+    challenge=google()["challenge"]
+    auth=dict(password="my-long-password",confirm="my-long-password",challenge=challenge)
+    first=client.post(path+"unlock",json=auth).json()["token"]
+    assert client.post(path+"unlock",json=auth).status_code==401
+    returning=google()["token"]
+    assert phone.identity(first)==phone.identity(returning)
+    assert client.post(path+"resume").json()["token"]
+    body=dict(email="farm@example.org",password="my-long-password",remember=False)
+    assert client.post(path+"email",json={**body,"password":"wrong-password"}).status_code==401
+    assert client.post(path+"email",json={**body,"email":"other@example.org"}).status_code==401
+    token=client.post(path+"email",json=body).json()["token"]
+    assert phone.identity(token)==phone.identity(first)
+    assert not client.post(path+"resume").json()["token"]

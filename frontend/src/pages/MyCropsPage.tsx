@@ -1,4 +1,4 @@
-import { consult, connected } from '../api/gemini'
+import { consult, availability, refreshUsage } from '../api/gemini'
 import { MeadowTitle } from '../components/MeadowTitle'
 import bounds from '../bounds.json'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -140,7 +140,8 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
   const [leafSavedMsg, setLeafSavedMsg] = useState<string | null>(null)
 
   const [checking,setChecking] = useState(false)
-  const resultPanel = useRef<HTMLElement>(null)
+  const [autoReview,setAutoReview] = useState(true)
+  const focusLeafPanel = useRef(false)
   async function choosePhoto(e:React.ChangeEvent<HTMLInputElement>){
     const file=e.currentTarget.files?.[0]
     if(!file) return
@@ -197,21 +198,38 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentLang])
 
+  async function reviewPhoto(local:LeafCheckResponse, image?:string):Promise<LeafCheckResponse>{
+    if(!image || !autoReview || local.assessment==='match') return local
+    try {
+      await refreshUsage()
+      if(availability('leaf')!=='ready') return local
+      const opinion=await consult(JSON.stringify({crop:leafCrop,symptoms:leafSymptoms}),currentLang,image,undefined,true)
+      if(opinion.kind==='outside'||!opinion.answer.trim())return local
+      const steps=opinion.steps.map(step=>step.trim()).filter(Boolean)
+      return {...local, reviewed:true, summary:opinion.answer.trim(),
+        next_steps:steps.length ? steps : local.next_steps}
+    } catch {
+      return local
+    }
+  }
+
+  // A language change must never trigger another paid photo review.
   useEffect(() => {
-    if (!leafResult) return
-    if (leafResult.source) return
-    api
-      .checkLeafObservation({
-        image:leafPhotoPreview?.split(',')[1],
-        crop_name: leafCrop,
-        symptoms: leafSymptoms,
-        has_image: Boolean(leafPhotoName),
-        lang: currentLang,
-      })
-      .then(setLeafResult)
-      .catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLang])
+    if (!leafResult || leafResult.reviewed || leafResult.lang===currentLang) return
+    let active=true
+    api.checkLeafObservation({image:leafPhotoPreview?.split(',')[1],crop_name:leafCrop,
+      symptoms:leafSymptoms,has_image:Boolean(leafPhotoName),lang:currentLang})
+      .then(result=>{if(active)setLeafResult(previous=>previous===leafResult?result:previous)})
+      .catch(()=>{})
+    return ()=>{active=false}
+  }, [currentLang,leafResult,leafPhotoPreview,leafCrop,leafSymptoms,leafPhotoName])
+
+  const leafPanel = useCallback((node:HTMLElement|null)=>{
+    if (!node || !focusLeafPanel.current) return
+    focusLeafPanel.current=false
+    node.focus({preventScroll:true})
+    node.closest('.leaf-workspace')?.scrollIntoView({block:'start',behavior:'instant'})
+  },[])
 
   const handleCreateJourney = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -1046,14 +1064,15 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
           SUBTAB 3: LEAF & PEST CHECK (leaf_diagnosis/code.html)
       ================================================================ */}
       {subTab === 'leaf' && (
-        <div className="flex flex-col gap-gutter-md">
+        <div className="leaf-workspace flex flex-col gap-gutter-md">
 
 
-          <form
+          {!leafResult && <form ref={leafPanel} tabIndex={-1} aria-busy={checking}
             onSubmit={async (e) => {
               e.preventDefault()
               setLeafError(null)
               setLeafSavedMsg(null)
+              if (checking) return
               if (!leafSymptoms.trim() && !leafPhotoName) {
                 setLeafError(t('crops.leaf.needInput'))
                 return
@@ -1062,28 +1081,17 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                 setChecking(true)
                 setLeafResult(null)
                 const image = leafPhotoPreview?.split(',')[1]
-                const local = () => api.checkLeafObservation({
-                  image, crop_name:leafCrop, symptoms:leafSymptoms, has_image:Boolean(leafPhotoName), lang:currentLang,
+                const local = await api.checkLeafObservation({
+                  image, crop_name:leafCrop, symptoms:leafSymptoms, has_image:Boolean(image), lang:currentLang,
                 })
-                let res: LeafCheckResponse
-                if (connected("leaf") && image) {
-                  try {
-                    const result = await consult(JSON.stringify({crop:leafCrop,symptoms:leafSymptoms}),currentLang,image)
-                    if (result.kind!=='farm') throw Error()
-                    res = {source:t("nav.ask"), lang:currentLang, automated_cv_available:true, crop_label:leafCrop,
-                      has_image:true, symptoms_recorded:leafSymptoms, summary:result.answer,
-                      safety_notice:t('gem.safety'), next_steps:result.steps, recommend_kvk:true}
-                  } catch {
-                    res = {...await local(), source:t('gem.local')}
-                  }
-                } else res = await local()
-                setLeafResult(res)
-                requestAnimationFrame(()=>resultPanel.current?.scrollIntoView({block:'center'}))
+                const finalResult=await reviewPhoto(local,image)
+                focusLeafPanel.current=true
+                setLeafResult(finalResult)
               } catch {
                 setLeafError(t('app.loadError'))
               } finally {setChecking(false)}
             }}
-            className="bg-surface-card text-on-surface-card rounded-2xl p-gutter-lg shadow-sm border border-outline-soft flex flex-col gap-gutter-md"
+            className="leaf-form bg-surface-card text-on-surface-card rounded-2xl p-gutter-lg shadow-sm border border-outline-soft flex flex-col gap-gutter-md"
           >
             {/* Large Photo Upload / Camera Box */}
             <div className="flex flex-col gap-gutter-xs">
@@ -1176,37 +1184,42 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
               />
             </div>
 
-            {leafError && <p className="font-label text-label-md text-error">{leafError}</p>}
+            {leafPhotoPreview && <label className="leaf-privacy">
+              <input type="checkbox" checked={autoReview} disabled={checking} onChange={e=>setAutoReview(e.target.checked)}/>
+              <span>{t('review.privacy')}</span>
+            </label>}
+            {leafError && <p role="alert" className="font-label text-label-md text-error">{leafError}</p>}
 
             <button type="submit" disabled={checking} className="leaf-submit">
               <span className="material-symbols-outlined" aria-hidden="true">document_scanner</span>
               {checking ? t('crops.leaf.working') : t('crops.leaf.submitBtn')} →
             </button>
-          </form>
+          </form>}
 
           {leafResult && (
-            <section ref={resultPanel} aria-live="polite"  className="bg-mint-container text-on-mint-container rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
-              <div className="flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-primary text-headline-lg" aria-hidden="true">
-                  health_and_safety
-                </span>
-                <h3 className="font-headline text-headline-md text-on-mint-container">
-                  {t('crops.leaf.resultTitle')}
-                </h3>
+            <section ref={leafPanel} tabIndex={-1} aria-live="polite" aria-label={t('crops.leaf.resultTitle')}
+              className="km-result leaf-outcome rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <div className="leaf-heading">
+                {leafPhotoPreview && <img src={leafPhotoPreview} alt={t('crops.leaf.photoLabel')}/>}
+                <div>
+                  <h3>{t('crops.leaf.resultTitle')}</h3>
+                  <button type="button" className="edit-readings" disabled={checking} onClick={()=>{
+                    setLeafResult(null)
+                    setLeafError(null)
+                    setLeafSavedMsg(null)
+                    focusLeafPanel.current=true
+                  }}>{t('review.edit')} →</button>
+                </div>
               </div>
-              <p className="font-title text-title-md text-on-mint-container">
-                {leafResult.source && <strong className="block">{leafResult.source}</strong>}
-                {leafResult.summary}
-              </p>
+              <p className="leaf-finding" lang={leafResult.lang}>{leafResult.summary}</p>
+              <h4 className="font-bold">{t('review.next')}</h4>
+              <ol className="leaf-actions" lang={leafResult.lang}>
+                {leafResult.next_steps.map((step,i)=><li key={i}>{step.replace(/^[•\s]*[0-9০-৯०-९]+[.)]\s*/, '')}</li>)}
+              </ol>
               <div className="bg-yellow-container text-on-yellow-container rounded-md p-gutter-sm font-body text-body-md">
                 {leafResult.safety_notice}
               </div>
-              <ul className="flex flex-col gap-1 font-body text-body-md text-on-surface-muted">
-                {leafResult.next_steps.map((step, i) => (
-                  <li key={i}>• {step}</li>
-                ))}
-              </ul>
-
+              {leafError && <p role="alert" className="text-error">{leafError}</p>}
               {!farmProfile && <button className="account-primary" onClick={onGoToFarm}>{t('farm.title')}</button>}
               {farmProfile && (
                 <div className="pt-gutter-xs">
@@ -1223,7 +1236,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                         await api.addTimelineEvent(activeJourney.id, {
                           event_date:new Date().toISOString().slice(0,10),event_type:'Problem Noticed',
                           title:leafCrop.trim() || t('crops.leaf.title'),
-                          details:[leafResult.summary,leafSymptoms.trim()].filter(Boolean).join(' · '),language:currentLang,
+                          details:[leafResult.summary,leafSymptoms.trim(),leafResult.safety_notice,...leafResult.next_steps].filter(Boolean).join(' · '),language:currentLang,
                         })
                         setLeafSavedMsg(t('crops.leaf.savedToJourneyMsg'))
                         onJourneyChanged()
@@ -1242,12 +1255,12 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
             </section>
           )}
 
-          <aside className="bg-yellow-container text-on-yellow-container rounded-lg p-gutter-md font-body text-body-md flex items-start gap-gutter-sm">
+          {!leafResult && <aside className="bg-yellow-container text-on-yellow-container rounded-lg p-gutter-md font-body text-body-md flex items-start gap-gutter-sm">
             <span className="material-symbols-outlined shrink-0 mt-0.5" aria-hidden="true">
               info
             </span>
             <p>{t('crops.leaf.disclaimer')}</p>
-          </aside>
+          </aside>}
         </div>
       )}
 

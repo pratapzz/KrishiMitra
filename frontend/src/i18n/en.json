@@ -13,7 +13,15 @@
     "write": "Ask about your farm…",
     "clear": "New chat"
   },
+  "review": {
+    "edit": "Change information",
+    "privacy": "If unclear, check this photo and notes automatically with Google. Avoid personal details. Google may use them to improve its services.",
+    "next": "What to do next"
+  },
   "signin": {
+    "email": "Email",
+    "emailLogin": "Sign in with email",
+    "emailError": "Check your email and KrishiMitra password. If you joined earlier, sign in with Google once to link your email.",
     "remember": "Remember me on this device for 7 days",
     "show": "Show password",
     "hide": "Hide password",
@@ -33,7 +41,7 @@
     "leaf": "Photo checks today",
     "left": "{{remaining}} of {{limit}} left",
     "basic": "Local guide only",
-    "consent": "Use Google for questions, voice clips and photos. Avoid personal details. Free services may use submissions to improve models.",
+    "consent": "Use Google for questions and voice clips. Avoid personal details. Submissions may help improve the service.",
     "reset": "Daily limit reached. Local help is still available. Resets at midnight in India."
   },
   "market": {

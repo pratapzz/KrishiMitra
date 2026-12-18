@@ -39,3 +39,9 @@ Estimated harvest in quintals equals hectares times yield. Saleable quantity exc
 Set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) only on the server. Chat and voice use a separate opt-in. If a photo match is unclear, additional review is enabled by default with a notice and an option to switch it off before submitting. It can send the image, crop name and symptoms to Google. Avoid personal data. Charges and availability depend on the Google project. Local guidance remains available.
 
 Daily attempts reset at midnight in India. Defaults are `GEMINI_CHAT_LIMIT=10` and `GEMINI_LEAF_LIMIT=3` per account or guest IP, with `GEMINI_DAILY_CAP=60` across both features and all users. Failed requests also count.
+
+### PostgreSQL TLS on Render
+
+The Docker image includes the public Supabase Root 2021 CA at `/app/src/supabase-root-2021.crt` for the Supabase pooler. Keep `sslmode=verify-full` and set the connection URI's `sslrootcert` parameter to that container path. A path on the developer laptop will not resolve inside Docker. Use the CA provided by your own host if it differs. Never put the connection URI, a client private key or the database password in the repository.
+
+After deployment, check `/api/health` and `/api/help/usage`. The latter reads the usage ledger and verifies that the application can reach the private tables. Keep the host's secrets out of build arguments and the Android bundle.

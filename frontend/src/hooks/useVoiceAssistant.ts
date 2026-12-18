@@ -1,6 +1,9 @@
-import {serviceFetch} from '../api/transport'
+import {speechAudio} from '../api/transport'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupportedLang } from '../i18n'
+
+type DeviceSpeech={speak(options:{text:string,locale:string}):Promise<void>,stop():Promise<void>}
+const deviceSpeech=(window as Window & {Capacitor?:{Plugins?:{MitraSpeech?:DeviceSpeech}}}).Capacitor?.Plugins?.MitraSpeech
 
 const LOCALE_MAP: Record<SupportedLang, string> = {
   en: 'en-IN',
@@ -71,6 +74,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
     playback.current?.abort()
     audio.current?.pause()
     mouthLevel.current=null
+    void deviceSpeech?.stop().catch(()=>{})
     window.speechSynthesis?.cancel()
     setIsSpeaking(false)
     setPlaybackError(false)
@@ -99,7 +103,14 @@ export function useVoiceAssistant(lang: SupportedLang) {
       }
     }
     const done = () => { if (!signal.aborted) setIsSpeaking(false) }
+    let fallbackStarted=false
     const native = () => {
+      if(signal.aborted||fallbackStarted)return
+      fallbackStarted=true
+      if(deviceSpeech){
+        void deviceSpeech.speak({text:clean,locale}).then(done,failed)
+        return
+      }
       if (!synth || (language === 'bn' && !voice)) return failed()
       const utterance = new SpeechSynthesisUtterance(clean)
       utterance.lang = locale
@@ -112,20 +123,14 @@ export function useVoiceAssistant(lang: SupportedLang) {
     if (language !== 'bn') return native()
     try {
       if (cached.current?.text !== clean) {
-        const response = await serviceFetch('/api/assistant/speech', {
-          method: 'POST', signal,
-          headers: {'Content-Type': 'application/json', 'X-Demo-Profile': sessionStorage.getItem('km-profile') ?? ''},
-          body: JSON.stringify({text: clean}),
-        })
-        if (!response.ok) throw new Error('Voice unavailable')
-        const blob = await response.blob()
+        const blob = await speechAudio(clean,signal)
         if (signal.aborted) return
         if (cached.current) URL.revokeObjectURL(cached.current.url)
         cached.current = {text: clean, url: URL.createObjectURL(blob)}
       }
       const player = new Audio(cached.current.url)
       player.onended = done
-      player.onerror = failed
+      player.onerror = native
       audio.current = player
       mouthLevel.current=()=>player.paused?0:Math.abs(Math.sin(player.currentTime*16))
       void fetch(cached.current.url).then(r=>r.arrayBuffer()).then(buf=>{

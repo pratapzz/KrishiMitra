@@ -14,7 +14,7 @@ cd mobile/android
 bash gradlew assembleDebug
 ```
 
-The file is `app/build/outputs/apk/debug/app-debug.apk` relative to the Android project. Alternatively run **Actions → Android test APK → Run workflow** on main, download **KrishiMitra-test** and extract the APK. The workflow checks signing, package identity and the bundled entry point. The workflow builds a non-debuggable test release targeting Android 16 (API 36) and signs it with a temporary test key. Each build has a different certificate and cannot update an installation signed with another key. Use a persistent private signing key for distribution. Preserve any local records before uninstalling.
+The file is `app/build/outputs/apk/debug/app-debug.apk` relative to the Android project. Alternatively run **Actions → Android test APK → Run workflow** on main, download **KrishiMitra-test** and extract the APK. The workflow checks signing, package identity and the bundled entry point. The workflow builds a non-debuggable test release targeting Android 16 (API 36) and signs it on main with the dedicated test certificate stored in the KRISHIMITRA_TEST_P12 and KRISHIMITRA_TEST_PASSWORD Actions secrets. The workflow verifies its fingerprint. Builds from version 1.0.2 onward share that certificate. Earlier installations need a one-time reinstall. Preserve any local records before uninstalling.
 
 ## Before a device demo
 

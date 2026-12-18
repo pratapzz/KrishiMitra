@@ -25,9 +25,9 @@ function mouth(v:number){
  $('tongue').setAttribute('d',`M483 ${249+f*6} Q491 ${246+f*6} 501 ${248+f*6} Q491 ${253+f*8} 483 ${249+f*6}`)
  $('tongue').style.opacity=String(f*f)
 }
-function poseAt(t:number,reading:boolean){
+function poseAt(t:number,reading:boolean,delta:number){
  if(!artwork||reduced.matches)return
- pose+=(Number(reading)-pose)*.14
+ pose+=(Number(reading)-pose)*(1-Math.exp(-delta/220))
  if(!reading&&pose<.01)pose=0
  // Weight transfer around planted feet. Loose folds trail the body; the
  // bundle flexes progressively from the grip, strongest at the leaf tips.
@@ -40,11 +40,11 @@ function poseAt(t:number,reading:boolean){
    pose*Math.sin(t*4.2-y*.009)*5*Math.exp(-(((y-860)/150)**2))+
    pose*Math.sin(t*3.1-y*.014)*3*Math.exp(-(((y-1120)/130)**2))
  const dy=(y:number)=>lift*Math.min(1,Math.max(0,(1380-y)/1050))
- for(let y=0;y<1536;y+=12){
-  const y1=y+dy(y),y2=y+12+dy(y+12)
+ for(let y=0;y<1536;y+=24){
+  const y1=y+dy(y),y2=y+24+dy(y+24)
   for(const [a,b] of [[0,638],[638,788],[788,1024]]){
    const x=a+dx(a,y),x2=b+dx(b,y)
-   pen.drawImage(artwork,a,y,b-a,12,x,y1,x2-x+.3,y2-y1+.45)
+   pen.drawImage(artwork,a,y,b-a,24,x,y1,x2-x+.3,y2-y1+.45)
   }
  }
 }
@@ -52,11 +52,12 @@ function poseAt(t:number,reading:boolean){
  let frame=0
  function animate(ms:number){
   const reading=playing.current
-  if(!reduced.matches && ms-last>33 && (reading||pose)){
-    poseAt(ms/1000,reading)
+  if(!reduced.matches && ms-last>=1000/30 && (reading||pose)){
+    const delta=Math.min(ms-last,65)
+    poseAt(ms/1000,reading,delta)
     const clock=ms
     mouth(reading?(player.current?.()??Math.abs(Math.sin(clock*.016)*Math.cos(clock*.006))):0)
-    last=ms
+    last=ms-((ms-last)%(1000/30))
   }
   frame=requestAnimationFrame(animate)
  }

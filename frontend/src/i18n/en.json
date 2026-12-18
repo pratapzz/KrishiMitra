@@ -34,6 +34,7 @@
     "hint": "Choose a new KrishiMitra password of at least 10 characters. Do not use your Google password.",
     "appOnly": "Enter your KrishiMitra password.",
     "continue": "Continue",
+    "androidError": "Google sign-in failed. Please try again or sign in with email.",
     "failed": "Please choose your Google account again.",
     "wrong": "Incorrect password. Please try again.",
     "profile": "Google account",

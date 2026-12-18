@@ -32,18 +32,21 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
           bash gradlew --no-daemon assembleRelease
-      - name: Check signing, package and local assets
+      - name: Sign and verify Android test release
+        if: github.ref == 'refs/heads/main'
+        env:
+          TEST_P12: ${{ secrets.KRISHIMITRA_TEST_P12 }}
+          TEST_PASS: ${{ secrets.KRISHIMITRA_TEST_PASSWORD }}
         run: |
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
-          # A temporary signing key for this internal test build only.
-          export TEST_PASS="$(openssl rand -hex 24)"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 \
-            -storepass:env TEST_PASS -alias krishimitra -keyalg RSA -keysize 3072 \
-            -validity 3650 -dname "CN=KrishiMitra Internal Testing"
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/test.p12"' EXIT
+          printf '%s' "$TEST_P12" | base64 --decode > "$RUNNER_TEMP/test.p12"
           zipalign -f -p 4 mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass env:TEST_PASS \
             --out KrishiMitra.apk "$RUNNER_TEMP/aligned.apk"
-          apksigner verify --verbose --print-certs KrishiMitra.apk
+          apksigner verify --verbose --print-certs KrishiMitra.apk | tee "$RUNNER_TEMP/cert.txt"
+          grep -Fi 'certificate SHA-1 digest: 8affcd70ef7492a7b6aa817e8b5d9bdb7bee9dc0' "$RUNNER_TEMP/cert.txt"
           aapt dump badging KrishiMitra.apk > "$RUNNER_TEMP/package.txt"
           grep "package: name='app.krishimitra.mobile'" "$RUNNER_TEMP/package.txt"
           grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/package.txt"

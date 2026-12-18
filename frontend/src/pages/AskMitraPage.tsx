@@ -98,6 +98,9 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
       return
     }
 
+    log.current?.closest('.talk-stage')?.scrollIntoView({
+      block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
     archive();setQuestion(clean)
     busy.current = true
     voice.stopSpeaking()

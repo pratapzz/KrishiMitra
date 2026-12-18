@@ -71,7 +71,7 @@ export function GoogleLogin({onLogin}:{onLogin:()=>void}){
       const data=await post('verify',{credential,remember:rememberRef.current})
       if(data.token)enter(data.token)
       else {setVisibleField(null);setStep(data)}
-    }catch{setError('signin.failed')}
+    }catch(err){setError((err as {code?:string})?.code==='CANCELLED'?'signin.failed':'signin.androidError')}
     finally{setBusy(false)}
   }
   useEffect(()=>{

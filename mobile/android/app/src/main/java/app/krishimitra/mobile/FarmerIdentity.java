@@ -44,7 +44,11 @@ public class FarmerIdentity extends Plugin {
                     }
                 }
                 @Override public void onError(GetCredentialException error) {
-                    call.reject("Sign-in did not complete");
+                    if (error instanceof androidx.credentials.exceptions.GetCredentialCancellationException) {
+                        call.reject("Sign-in cancelled", "CANCELLED");
+                    } else {
+                        call.reject("Google sign-in unavailable", "UNAVAILABLE");
+                    }
                 }
             });
     }

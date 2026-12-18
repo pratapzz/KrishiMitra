@@ -366,10 +366,6 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
       const keys = ['N','P','K','ph','rainfall']
       onSoil(keys.every(k => soilFields.current.has(k)) ?
         Object.fromEntries(keys.map(k => [k, Number(numericPayload[k])])) : null)
-      if (res.check_readings) {
-        setAdvisorError([t('account.weak'),res.outside_fields?.map(f=>t('crops.advisor.features.'+f)).join(', ')].filter(Boolean).join(' '))
-        return
-      }
       setAdvice(res)
       requestAnimationFrame(() => {
         resultRef.current?.focus({preventScroll:true})
@@ -381,6 +377,11 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
       setPredicting(false)
     }
   }
+
+  const ranked = advice?.ml_result.top_predictions.filter(p => (p.probability ?? 1) > 0) ?? []
+  const matches = [...ranked, ...(advice?.nearest_crops ?? [])
+    .filter(crop => !ranked.some(p => p.crop === crop))
+    .map(crop => ({crop, probability: null}))].slice(0, 3)
 
   const activeJourney = journeys.find((j) => j.id === selectedJourneyId) || journeys[0] || null
   const filteredLibrary = library.filter((item) => {
@@ -804,6 +805,26 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
 
           {advice && (
             <div ref={resultRef} tabIndex={-1} aria-live="polite" className="km-result flex flex-col gap-gutter-md">
+              {advice.check_readings ? (
+                <section className="bg-surface-card rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+                  <h3 className="font-headline text-headline-lg">{t('account.closest')}</h3>
+                  <ol className="flex flex-col gap-gutter-sm">
+                    {(advice.nearest_crops ?? advice.ml_result.top_predictions.map(p => p.crop)).map((crop, i) => (
+                      <li key={crop} className="crop-line">
+                        <CropPhoto crop={crop} />
+                        <strong className="row-span-2">#{i+1} · {t('crops.names.'+crop, {defaultValue:crop})}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="bg-yellow-container text-on-yellow-container rounded-xl p-gutter-md">
+                    {t('account.approximate')}
+                  </p>
+                  <button type="button" className="edit-readings" onClick={() => {
+                    setAdvice(null)
+                    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('#advisor-fields input')?.focus())
+                  }}>{t('account.edit')} →</button>
+                </section>
+              ) : <>
               {/* Stitch Primary Result Banner */}
               <section className="crop-winner bg-mint-container text-on-mint-container rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
                 <CropPhoto crop={advice.ml_result.predicted_crop} />
@@ -854,8 +875,15 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                   {t('crops.advisor.topThreeTitle')}
                 </h3>
                 <div className="flex flex-col gap-gutter-sm">
-                  {advice.ml_result.top_predictions.filter(p=>(p.probability ?? 1)>0).map((pred, idx) => {
-                    const pct = (pred.probability || 0) * 100
+                  {matches.map((pred, idx) => {
+                    if (pred.probability == null) return (
+                      <div key={pred.crop} className="crop-line">
+                        <CropPhoto crop={pred.crop} />
+                        <span>#{idx+1} {t('crops.names.'+pred.crop, {defaultValue:pred.crop})}</span>
+                        <small>{t('account.similar')}</small>
+                      </div>
+                    )
+                    const pct = pred.probability * 100
                     return (
                       <div key={pred.crop} className="crop-line"><CropPhoto crop={pred.crop} />
                         <div className="flex justify-between font-body text-body-md font-mono-num mb-1">
@@ -973,6 +1001,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                   <span>{t('crops.advisor.downloadCsv')}</span>
                 </button>
               </div>
+              </>}
             </div>
           )}
           {!advice && <>

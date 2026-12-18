@@ -63,3 +63,12 @@ def test_verified_farm_and_notes_survive_new_session(tmp_path, monkeypatch):
 def test_leaf_invalid_photo():
     c=TestClient(app)
     assert c.post("/api/diagnosis/check",json={"image":"not an image"}).status_code==400
+
+
+def test_three_nearby_crops_for_unusual_readings():
+    client = TestClient(app)
+    readings = dict(N=40, P=30, K=5, temperature=15, humidity=30, ph=5, rainfall=100)
+    result = client.post("/api/advisor/predict", json={**readings, "lang": "bn"}).json()
+    assert result["check_readings"]
+    assert len(result["nearest_crops"]) == len(set(result["nearest_crops"])) == 3
+    assert result["nearest_crops"] == ["kidneybeans", "pigeonpeas", "mango"]

@@ -271,6 +271,16 @@ def district_history():
     return json.loads((RAW_DATA_PATH.parent / "india_history.json").read_text())
 
 
+def nearest_crops(df, readings):
+    # Scale each reading by its observed range so rainfall cannot dominate pH.
+    # Average the five nearest samples per crop to reduce single-row outliers.
+    values = df[list(EXPECTED_FEATURES)]
+    scale = (values.max() - values.min()).replace(0, 1)
+    distances = (((values - readings) / scale) ** 2).sum(axis=1) ** 0.5
+    nearest = distances.groupby(df["label"]).nsmallest(5)
+    return nearest.groupby(level=0).mean().nsmallest(3).index.tolist()
+
+
 @app.post("/api/advisor/predict")
 def api_advisor_predict(payload: PredictionInputPayload) -> dict[str, Any]:
     """Run the trained Random Forest model and layer localized My Farm checks."""
@@ -304,6 +314,7 @@ def api_advisor_predict(payload: PredictionInputPayload) -> dict[str, Any]:
     advice["check_readings"] = len(outside) >= 3 or (score is not None and score < 0.5) or any(
         not round(float(df[f].min()), 2) <= input_dict[f] <= round(float(df[f].max()), 2)
         for f in EXPECTED_FEATURES)
+    advice["nearest_crops"] = nearest_crops(df, input_dict)
     advice["outside_fields"] = outside
     if profile:
         district = "|".join(str(profile.get(k) or "").strip().lower() for k in ("state","district"))

@@ -94,6 +94,7 @@ export interface TopPrediction {
 }
 
 export interface PersonalizedAdviceResponse {
+  nearest_crops?: string[]
   check_readings?: boolean
   outside_fields?: string[]
   district_years?: number

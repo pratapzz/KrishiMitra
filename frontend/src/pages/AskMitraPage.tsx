@@ -1,6 +1,8 @@
 import { GeminiControl } from '../components/GeminiControl'
-import { consult, connected, modelName } from '../api/gemini'
-import { MeadowTitle } from '../components/MeadowTitle'
+import { consult, connected } from '../api/gemini'
+import { TalkingMitra } from '../components/TalkingMitra'
+import { recordQuestion } from '../hooks/recordQuestion'
+import './talk.css'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
@@ -15,6 +17,9 @@ import type {
 } from '../types/krishimitra'
 
 interface AskMitraPageProps {
+  showLeaf: boolean
+  onModeChange: (leaf:boolean) => void
+  children: React.ReactNode
   forecast?: FieldDay[]
   weather: ManualWeatherProfile | null
   soil: Record<string, number> | null
@@ -32,7 +37,7 @@ interface AskMitraPageProps {
 
 export const AskMitraPage: React.FC<AskMitraPageProps> = ({
   currentLang,
-  weather, soil, forecast,
+  weather, soil, forecast, showLeaf, onModeChange, children,
   autoListenOnOpen,
   onConsumedAutoListen,
   onVoiceNavigate,
@@ -41,13 +46,32 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
   const voice = useVoiceAssistant(currentLang)
 
   const [quickQuestions, setQuickQuestions] = useState<QuickQuestion[]>([])
-  const [aiConfigured, setAiConfigured] = useState(false)
+
   const [response, setResponse] = useState<AssistantResponse | null>(null)
   const [voiceActionBanner, setVoiceActionBanner] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const busy = React.useRef(false)
-  const reply = React.useRef<HTMLElement>(null)
-  useEffect(() => { if (response) reply.current?.scrollIntoView({block:'start'}) },[response])
+  const log = React.useRef<HTMLDivElement>(null)
+  const recorder = React.useRef<ReturnType<typeof recordQuestion>|null>(null)
+  const [retryMic,setRetryMic]=useState(false)
+  const [recording,setRecording]=useState(false)
+  const [history,setHistory]=useState<{mine:boolean,text:string}[]>([])
+  const [question,setQuestion]=useState('')
+  const listening=recording||voice.isListening
+  const greeting=t('talk.hello')
+  const answer=response?.answer||voiceActionBanner
+  const archive=()=>{
+    if(question||answer)setHistory(prev=>[...prev,...(question?[{mine:true,text:question}]:[]),...(answer?[{mine:false,text:answer}]:[])].slice(-30))
+    setQuestion('');setResponse(null);setVoiceActionBanner(null)
+    voice.setTranscript('');voice.stopSpeaking();setErrorMsg(null);voice.clearVoiceError();setRetryMic(false)
+  }
+  useEffect(()=>()=>{recorder.current?.cancel();recorder.current=null},[])
+  useEffect(()=>{
+    const el=log.current
+    if(!el)return
+    const last=el.lastElementChild as HTMLElement|null
+    if(last)el.scrollTop=last.offsetTop-12
+  },[question,answer,loading,showLeaf])
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -55,7 +79,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
       .getQuickQuestions(currentLang)
       .then((res) => {
         setQuickQuestions(res.questions)
-        setAiConfigured(res.ai_provider_configured)
+
       })
       .catch(() => setErrorMsg(t('app.loadError')))
   }, [currentLang, t])
@@ -63,7 +87,9 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
   const submitQuery = async (textToSubmit: string) => {
     if (busy.current) return
     const clean = textToSubmit.trim().normalize('NFC')
-    const language = /[\u0980-\u09ff]/.test(clean) ? 'bn' : /[ऀ-ॿ]/.test(clean) ? 'hi' : /[a-z]/i.test(clean) ? 'en' : currentLang
+    // Short greetings and transliterations follow the selected language.
+    const localGreeting = /^(?:(?:hi+|hey+|hello+|namaste|namaskar|thanks|ok|bye)(?: (?:krishi ?mitra|mitra))?|(?:tumi|apni|tomar|aap|tum|aapka) .+)[.!?, ]*$/i.test(clean)
+    const language = localGreeting ? currentLang : /[\u0980-\u09ff]/.test(clean) ? 'bn' : /[ऀ-ॿ]/.test(clean) ? 'hi' : /[a-z]/i.test(clean) ? 'en' : currentLang
     const replyText = i18n.getFixedT(language)
     setErrorMsg(null)
     setVoiceActionBanner(null)
@@ -72,6 +98,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
       return
     }
 
+    archive();setQuestion(clean)
     busy.current = true
     voice.stopSpeaking()
     setResponse(null)
@@ -134,13 +161,13 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           ans.answer = weather ? replyText('ask.conditions', {...weather}) : replyText('account.location')
         }
       }
-      else if (connected() && !ans.is_high_risk && !['farm_context','leaf_check'].includes(ans.matched_topic)) {
+      else if (connected("chat") && !ans.is_high_risk && !['farm_context','leaf_check','small_talk'].includes(ans.matched_topic)) {
         try {
           const result = await consult(clean,language)
           if (result.kind!=='caution') {
             ans.answer = result.kind==='outside' ? replyText('gem.outside') : [result.answer,...result.steps].join('\n')
             ans.fallback_mode = false
-            ans.mode = modelName
+            ans.mode = replyText("nav.ask")
             ans.recommend_kvk = false
           }
         } catch {
@@ -157,202 +184,123 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
     }
   }
 
-  const startQuestion = () => voice.startListening(text => void submitQuery(text))
+  const checkMicrophone = async () => {
+    try {
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true})
+      stream.getTracks().forEach(track=>track.stop())
+      setErrorMsg(t('talk.ready'))
+    } catch {
+      setErrorMsg(t('talk.blocked'))
+    }
+  }
+  const startQuestion = () => {
+    setErrorMsg(null);voice.clearVoiceError()
+
+    if(!connected('chat')||!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){
+      voice.startListening(text=>void submitQuery(text))
+      return
+    }
+    voice.stopSpeaking();setRecording(true);setRetryMic(false)
+    recorder.current=recordQuestion(async audio=>{
+      setRecording(false);archive();busy.current=true;setLoading(true)
+      const active=recorder.current
+      try{
+        const result=await consult('',currentLang,undefined,audio)
+        if(!active||recorder.current!==active)return
+        setQuestion(result.question||'')
+        const text=result.kind==='outside'?t('gem.outside'):[result.answer,...result.steps].join('\n')
+        setVoiceActionBanner(text)
+        void voice.speak(text)
+      }catch{setErrorMsg(t('ask.micError'))}
+      finally{busy.current=false;setLoading(false)}
+    },reason=>{setRecording(false);setErrorMsg(t(reason==='silent'?'ask.micError':'talk.permission'))})
+  }
   const autoStart = React.useEffectEvent(startQuestion)
   useEffect(() => {
     if (autoListenOnOpen) {
       onConsumedAutoListen()
-      autoStart()
+      queueMicrotask(autoStart)
     }
   }, [autoListenOnOpen, onConsumedAutoListen])
+
+  useEffect(()=>{
+    if(!answer||loading||showLeaf||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+    const el=log.current
+    const origin=el?.parentElement?.querySelector('#origin')
+    const bubble=el?.querySelector<HTMLElement>('.from-mitra')
+    if(!origin||!bubble)return
+    const a=origin.getBoundingClientRect(),d=bubble.getBoundingClientRect()
+  bubble.style.transformOrigin='left top'
+  const dot=document.createElement('div')
+  dot.style.cssText='position:fixed;z-index:4;background:white;border:2px solid #ffce62;width:26px;height:19px;border-radius:16px;box-shadow:0 4px 12px #31547920;pointer-events:none;left:'+a.x+'px;top:'+a.y+'px'
+  document.body.append(dot)
+  const x=d.left-a.x+9,y=d.top-a.y+13
+  dot.animate([{transform:'scale(.15)'},{transform:`translate(${x*.48}px,${y*.48-28}px) scale(1)`},{transform:`translate(${x}px,${y}px) scale(.8)`}],{duration:490,easing:'ease-in-out'}).onfinish=()=>dot.remove()
+  bubble.animate([{opacity:0,transform:'translate(-5px,10px) scale(.5)'},{opacity:1,transform:'none'}],{duration:310,delay:425,fill:'backwards',easing:'ease-out'})
+
+    return ()=>dot.remove()
+  },[answer,loading,showLeaf])
 
   const exampleCommands = t('ask.voiceExamples', { returnObjects: true }) as string[]
 
   return (
     <div className="flex flex-col gap-gutter-md">
-      {/* Stitch Header Banner (ai_assistant/code.html) */}
-      <MeadowTitle scene="mitra" title={t('ask.title')} subtitle={t('ask.subtitle')}><small className="mitra-status">{aiConfigured ? t('ask.liveAiBadge') : t('ask.fallbackBadge')}</small></MeadowTitle>
-      <GeminiControl disabled={loading || voice.isListening}/>
-
-      <button type="button" className="ask-weather" disabled={loading || voice.isListening} onClick={() => {
-        voice.setTranscript(t('account.ask'))
-        submitQuery(t('account.ask'))
-      }}><span aria-hidden="true" className="material-symbols-outlined">partly_cloudy_day</span>{t('account.ask')} →</button>
-      {/* Stitch Voice & Chat Card */}
-      <section className="bg-surface-card rounded-2xl p-gutter-lg shadow-sm border border-outline-soft flex flex-col items-center gap-gutter-md">
-        {voice.speechRecognitionSupported ? (
-          <div className="flex flex-col items-center gap-gutter-sm py-gutter-sm">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={voice.isListening ? voice.stopListening : startQuestion}
-              aria-label={voice.isListening ? t('ask.micListening') : t('ask.micTap')}
-              className={`w-20 h-20 rounded-full text-on-primary shadow-sm flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary transition-colors duration-150 ${
-                voice.isListening ? 'bg-error animate-pulse' : 'bg-primary hover:bg-primary-deep'
-              }`}
-            >
-              <span className="material-symbols-outlined text-display-lg" aria-hidden="true">
-                {voice.isListening ? 'mic_off' : 'mic'}
-              </span>
-            </button>
-            <span className="font-headline text-headline-md text-on-surface text-center">
-              {voice.isListening ? t('ask.micListening') : t('ask.micTap')}
-            </span>
-          </div>
-        ) : (
-          <div className="w-full rounded-md bg-yellow-container text-on-yellow-container p-gutter-md font-body text-body-md">
-            {t('ask.micUnsupported')}
-          </div>
-        )}
-
-        {voice.voiceError && <p role="alert">{t('ask.micError')}</p>}
-        {/* Editable Voice/Text Box with Photo & Listen chips */}
-        <div className="w-full flex flex-col gap-gutter-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="ask-input" className="font-label text-label-md text-on-surface">
-              {t('ask.transcriptLabel')}
-            </label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onVoiceNavigate('crops', 'leaf')}
-                className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-sky-container text-on-sky-container font-label text-label-sm hover:opacity-90 transition-opacity"
-              >
-                <span className="material-symbols-outlined text-label-md" aria-hidden="true">
-                  add_a_photo
-                </span>
-                <span>{t('ask.photoChip')}</span>
-              </button>
-              {voice.speechSynthesisSupported && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (voice.transcript.trim()) voice.speak(voice.transcript)
-                  }}
-                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-mint-container text-on-mint-container font-label text-label-sm hover:bg-outline-soft transition-colors"
-                >
-                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">
-                    volume_up
-                  </span>
-                  <span>{t('ask.speakBtn')}</span>
-                </button>
-              )}
-            </div>
-          </div>
-          <textarea
-            id="ask-input"
-            rows={3}
-            onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !loading && !voice.isListening){e.preventDefault();void submitQuery(voice.transcript)}}}
-            value={voice.transcript}
-            onChange={(e) => voice.setTranscript(e.target.value)}
-            placeholder={t('ask.transcriptPlaceholder')}
-            className="w-full p-gutter-md rounded-md bg-surface-input text-on-surface-input border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none font-body text-body-lg"
-          />
+      <div className="talk-heading"><h1>{t('nav.ask')}</h1>
+        {!showLeaf&&<button type="button" disabled={loading||listening} aria-label={t('talk.clear')} onClick={()=>{archive();setHistory([])}}><span className="material-symbols-outlined">restart_alt</span></button>}
+      </div>
+      <div className="help-switch" role="group" aria-label={t('nav.ask')}>
+        {[false,true].map(leaf=>(
+          <button key={String(leaf)} type="button" aria-pressed={showLeaf===leaf}
+            disabled={loading || listening}
+            onClick={()=>{voice.stopSpeaking();onModeChange(leaf)}}>
+            <span className="material-symbols-outlined" aria-hidden="true">{leaf?'photo_camera':'forum'}</span>
+            {t(leaf?'crops.tabs.leaf':'ask.title')}
+          </button>
+        ))}
+      </div>
+      {showLeaf&&<GeminiControl feature="leaf" disabled={loading || listening}/>}
+      <React.Activity mode={showLeaf?'visible':'hidden'}>{children}</React.Activity>
+      <div hidden={showLeaf}>
+      <div className="flex flex-col gap-gutter-md">
+      <section className="talk-stage">
+        <aside>
+          {!showLeaf&&<TalkingMitra speaking={voice.isSpeaking} player={voice.mouthLevel}/>}
+          <button disabled={listening||loading} onClick={()=>voice.isSpeaking?voice.stopSpeaking():void voice.speak(answer||greeting)}>
+            <span className="material-symbols-outlined" aria-hidden="true">{voice.isSpeaking?'stop':'volume_up'}</span>
+            {voice.isSpeaking?t('ask.stopBtn'):t('talk.listen')}
+          </button>
+        </aside>
+        <div className="talk-stream" ref={log} role="log" aria-live="polite">
+          <p>{greeting}</p>
+          {history.map((item,i)=><p className={item.mine?'mine':''} key={i}>{item.text}</p>)}
+          {question&&<p className="mine" key={'q'+history.length}>{question}</p>}
+          {loading&&<p className="waiting">•••</p>}
+          {answer&&<p className="from-mitra" key={'a'+history.length}>{answer.replaceAll('**','')}</p>}
         </div>
-
-        <button
-          type="button"
-          disabled={loading || voice.isListening}
-          onClick={() => submitQuery(voice.transcript)}
-          className="w-full min-h-14 px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-deep inline-flex items-center justify-center gap-gutter-sm transition-colors duration-150 disabled:opacity-60"
-        >
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-            send
-          </span>
-          <span>{loading ? '...' : t('ask.sendBtn')}</span>
-        </button>
+        <form className="talk-compose" onSubmit={e=>{e.preventDefault();if(!loading&&!listening)void submitQuery(voice.transcript)}}>
+          <button type="button" aria-label={t('ask.photoChip')} disabled={loading||listening} onClick={()=>{voice.stopSpeaking();onModeChange(true)}}><span className="material-symbols-outlined">add_a_photo</span></button>
+          <input id="ask-input" aria-label={t('ask.transcriptLabel')} placeholder={t('talk.write')} value={voice.transcript} disabled={loading||listening} maxLength={600} onChange={e=>voice.setTranscript(e.target.value)}/>
+          {!showLeaf&&<GeminiControl feature="chat" disabled={loading||listening} onEnable={()=>setRetryMic(!!voice.voiceError)}/>}
+          <button className="record" type="button" aria-label={listening?t('ask.micListening'):t('ask.micTap')} aria-pressed={listening} disabled={loading}
+            onClick={()=>recording?recorder.current?.stop():voice.isListening?voice.stopListening():startQuestion()}>
+            <span className="material-symbols-outlined">{listening?'stop':'mic'}</span>
+          </button>
+          <button className="send" aria-label={t('ask.sendBtn')} disabled={loading||listening||!voice.transcript.trim()}><span className="material-symbols-outlined">send</span></button>
+        </form>
+        {listening&&<small role="status">{recording?t('talk.record'):t('ask.micListening')}
+          {recording&&<button className="discard" onClick={()=>{recorder.current?.cancel();setRecording(false)}}>{t('talk.cancel')}</button>}</small>}
+        {(errorMsg||(!listening&&voice.voiceError&&!loading))&&<small role="alert">
+          {errorMsg||t(voice.voiceError==='no-speech'?'ask.micError':'talk.permission')}
+          {errorMsg!==t("app.loadError")&&<button type="button" className="check-mic" onClick={checkMicrophone}>{t('talk.check')}</button>}
+        </small>}
+        {voice.playbackError&&<small role="alert">{t('ask.playbackError')}</small>}
+        {response?.is_high_risk&&<small>{t('ask.kvkNote')}</small>}
       </section>
-
-      {voiceActionBanner && (
-        <div className="bg-sky-container text-on-sky-container rounded-xl p-gutter-md font-title text-title-md shadow-sm">
-          {t('ask.voiceActionLabel')}: {voiceActionBanner}
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="bg-error/10 text-error rounded-md p-gutter-md font-body text-body-md">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* Stitch AI Reply Card */}
-      {response && (
-        <section
-          ref={reply} className={`scroll-mt-24 rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-sm ${
-            response.is_high_risk
-              ? 'bg-yellow-container text-on-yellow-container'
-              : 'bg-mint-container text-on-mint-container'
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-gutter-sm">
-              <img
-                src="/krishimitra-logo.png"
-                alt={t('app.name')}
-                className="w-8 h-8 rounded-full object-cover border border-outline-soft"
-              />
-              <span className="font-title text-title-md">{t('ask.replyTitle')}</span>
-            </div>
-
-            {voice.speechSynthesisSupported && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => voice.speak(response.answer)}
-                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-surface-card text-primary font-label text-label-sm shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">
-                    volume_up
-                  </span>
-                  <span>{t('ask.speakBtn')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={voice.stopSpeaking}
-                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-surface-card text-on-surface font-label text-label-sm shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">
-                    stop
-                  </span>
-                  <span>{t('ask.stopBtn')}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!voice.hasLastSpoken}
-                  onClick={voice.replay}
-                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-surface-card text-on-surface font-label text-label-sm shadow-sm disabled:opacity-50"
-                >
-                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">
-                    replay
-                  </span>
-                  <span>{t('ask.replayBtn')}</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {response.is_high_risk && (
-            <div className="flex items-center gap-1.5 font-label text-label-md">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                warning
-              </span>
-              <span>{t('ask.kvkNote')}</span>
-            </div>
-          )}
-
-          {response.matched_topic === 'weather_match' && <button type="button" className="account-primary"
-            onClick={() => weather ? onVoiceNavigate('crops','advisor') : onVoiceNavigate('more',undefined,'weather')}>
-              {weather ? t('crops.tabs.advisor') : t('more.sections.weather')} →</button>}
-          {!response.fallback_mode && <strong>{response.mode === 'E5' ? t('ask.liveAiBadge') : response.mode}</strong>}
-          <p role="status" className="font-body text-body-md whitespace-pre-line">{response.answer.replaceAll('**', '')}</p>
-
-          {voice.playbackError && <p role="alert">{t('ask.playbackError')}</p>}
-          {!voice.speechSynthesisSupported && (
-            <p className="font-body text-label-sm text-on-surface-muted">{t('ask.ttsUnsupported')}</p>
-          )}
-        </section>
-      )}
-
+      {response?.matched_topic==='weather_match'&&<button className="account-primary" onClick={()=>weather?onVoiceNavigate('crops','advisor'):onVoiceNavigate('more',undefined,'weather')}>{weather?t('crops.tabs.advisor'):t('more.sections.weather')} →</button>}
+      {retryMic&&connected('chat')&&<button className="ask-weather" onClick={startQuestion}>{t('talk.retry')}</button>}
+      <button type="button" className="ask-weather" disabled={loading||listening} onClick={()=>void submitQuery(t('account.ask'))}>
+        <span aria-hidden="true" className="material-symbols-outlined">partly_cloudy_day</span>{t('account.ask')} →
+      </button>
       {/* Stitch Voice Prompt Chips */}
       <section className="bg-surface-card rounded-2xl p-gutter-lg shadow-sm border border-outline-soft flex flex-col gap-gutter-sm">
         <h3 className="font-headline text-headline-md text-on-surface">
@@ -362,7 +310,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           {Array.isArray(exampleCommands) &&
             exampleCommands.map((cmd) => (
               <button
-                disabled={loading || voice.isListening} key={cmd}
+                disabled={loading || listening} key={cmd}
                 type="button"
                 onClick={() => {
                   voice.setTranscript(cmd)
@@ -382,7 +330,7 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
           {quickQuestions.map((q) => (
             <button
-              disabled={loading || voice.isListening} key={q.id}
+              disabled={loading || listening} key={q.id}
               type="button"
               onClick={() => {
                 voice.setTranscript(q.question)
@@ -395,6 +343,8 @@ export const AskMitraPage: React.FC<AskMitraPageProps> = ({
           ))}
         </div>
       </section>
+      </div>
+      </div>
     </div>
   )
 }

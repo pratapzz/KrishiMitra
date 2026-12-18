@@ -13,6 +13,7 @@ import type {
 } from '../types/krishimitra'
 
 interface MorePageProps {
+  onSignIn?: () => void
   onLogout?: () => void
   section: MoreSection
   onSectionChange: (sec: MoreSection) => void
@@ -60,6 +61,7 @@ export const MorePage: React.FC<MorePageProps> = ({
   onFetchLiveWeather,
   datasetMedians,
   onApplyWeather,
+  onSignIn,
   onLogout,
   onGoToFarm,
   onBudgetChanged,
@@ -733,10 +735,11 @@ export const MorePage: React.FC<MorePageProps> = ({
       {section === 'about' && (
         <div className="flex flex-col gap-gutter-md">
           <MeadowTitle scene="profile" title={userName || t('account.settings')} subtitle={t('account.settings')}>
-            <p>{sessionStorage.getItem('km-ending') ? t('account.session')+' •••• '+sessionStorage.getItem('km-ending') : t('account.guest')}</p>
+            <p>{sessionStorage.getItem('km-profile')?.startsWith('g-') ? t('signin.profile') : t('account.guest')}</p>
             <div className="flex flex-wrap gap-3">
               <button className="account-primary" onClick={onGoToFarm}>{t('nav.farm')} →</button>
-              {onLogout && <button className="sign-out" onClick={onLogout}>{t('account.logout')}</button>}
+              {onSignIn ? <button className="account-primary" onClick={onSignIn}>{t('account.login')}</button>
+                : onLogout && <button className="sign-out" onClick={onLogout}>{t('account.logout')}</button>}
             </div>
           </MeadowTitle>
 

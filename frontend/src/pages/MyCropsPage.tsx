@@ -1,5 +1,4 @@
-import { GeminiControl } from '../components/GeminiControl'
-import { consult, connected, modelName } from '../api/gemini'
+import { consult, connected } from '../api/gemini'
 import { MeadowTitle } from '../components/MeadowTitle'
 import bounds from '../bounds.json'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -1048,8 +1047,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
       ================================================================ */}
       {subTab === 'leaf' && (
         <div className="flex flex-col gap-gutter-md">
-          <MeadowTitle scene="leaf" title={t('crops.leaf.title')} subtitle={t('crops.leaf.subtitle')} />
-          <GeminiControl disabled={checking}/>
+
 
           <form
             onSubmit={async (e) => {
@@ -1068,11 +1066,11 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                   image, crop_name:leafCrop, symptoms:leafSymptoms, has_image:Boolean(leafPhotoName), lang:currentLang,
                 })
                 let res: LeafCheckResponse
-                if (connected() && image) {
+                if (connected("leaf") && image) {
                   try {
                     const result = await consult(JSON.stringify({crop:leafCrop,symptoms:leafSymptoms}),currentLang,image)
                     if (result.kind!=='farm') throw Error()
-                    res = {source:modelName, lang:currentLang, automated_cv_available:true, crop_label:leafCrop,
+                    res = {source:t("nav.ask"), lang:currentLang, automated_cv_available:true, crop_label:leafCrop,
                       has_image:true, symptoms_recorded:leafSymptoms, summary:result.answer,
                       safety_notice:t('gem.safety'), next_steps:result.steps, recommend_kvk:true}
                   } catch {
@@ -1156,7 +1154,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                       leafVoice.isListening ? leafVoice.stopListening : () => leafVoice.startListening()
                     }
                     className={`inline-flex items-center gap-1.5 min-h-10 px-gutter-md rounded-full font-label text-label-md text-on-primary transition-colors duration-150 ${
-                      leafVoice.isListening ? 'bg-error' : 'bg-primary hover:bg-primary-deep'
+                      leafVoice.isListening ? 'bg-error' : 'leaf-mic'
                     }`}
                   >
                     <span className="material-symbols-outlined text-label-lg" aria-hidden="true">

@@ -13,7 +13,7 @@ import time
 import unicodedata
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, SecretStr
 from src.config import DB_PATH
 
@@ -90,6 +90,8 @@ def account_id(request, phone):
 
 def issue(key, otp=False):
     token = ("preview-" if key.startswith("sample-") else "passkey-" if key.startswith("passkey-") else "") + secrets.token_hex(32)
+    if key.startswith("google-"):
+        token = "g-" + token
     now = time.monotonic()
     with lock:
         for old, (_, expiry) in list(sessions.items()):
@@ -120,8 +122,39 @@ def status():
     return {"enabled": active(), "guest": not any(credentials()), "preview": preview()}
 
 
+REMEMBER = "km_device"
+DEVICE_TTL = 7 * 86400
+
+
+def remembered(request: Request, response: Response, *, replace: str | None = None):
+    """Store only a digest of a revocable browser credential. Empty replacement signs out."""
+    token = request.cookies.get(REMEMBER, "")
+    if not token and not replace:
+        return ""
+    digest = hashlib.sha256(token.encode()).digest()
+    now = int(time.time())
+    with closing(database()) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS devices (digest BLOB PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL)")
+        db.execute("DELETE FROM devices WHERE expires<=?", (now,))
+        if replace is None:
+            row = db.execute("SELECT owner FROM devices WHERE digest=?", (digest,)).fetchone()
+            if row:
+                return row[0]
+        db.execute("DELETE FROM devices WHERE digest=?", (digest,))
+        if replace:
+            fresh = secrets.token_urlsafe(32)
+            db.execute("INSERT INTO devices VALUES(?,?,?)",
+                       (hashlib.sha256(fresh.encode()).digest(),replace,now+DEVICE_TTL))
+            response.set_cookie(REMEMBER,fresh,path="/api/auth",httponly=True,
+                                secure=request.url.scheme=="https",samesite="strict",max_age=DEVICE_TTL)
+        else:
+            response.delete_cookie(REMEMBER,path="/api/auth",httponly=True,samesite="strict")
+    return ""
+
+
 @router.post("/logout")
-def logout(request: Request):
+def logout(request: Request, response: Response):
+    remembered(request,response,replace="")
     token = request.headers.get("X-Demo-Profile", "")
     with lock:
         sessions.pop(token, None)

@@ -62,12 +62,14 @@ export function useVoiceAssistant(lang: SupportedLang) {
     typeof Audio !== 'undefined' || 'speechSynthesis' in window
 
   const audio = useRef<HTMLAudioElement | null>(null)
+  const mouthLevel = useRef<(()=>number)|null>(null)
   const playback = useRef<AbortController | null>(null)
   const cached = useRef<{text: string, url: string} | null>(null)
   const [playbackError, setPlaybackError] = useState(false)
   const stopSpeaking = useCallback(() => {
     playback.current?.abort()
     audio.current?.pause()
+    mouthLevel.current=null
     window.speechSynthesis?.cancel()
     setIsSpeaking(false)
     setPlaybackError(false)
@@ -87,7 +89,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
     const synth = window.speechSynthesis
     const locale = LOCALE_MAP[language]
     const voices = synth?.getVoices() ?? []
-    const voice = voices.find(v => v.lang === locale) ??
+    const voice = voices.find(v=>v.lang.startsWith(language) && /Aman|Ravi|Prabhat|Madhur|Andrew|Daniel|\bmale\b/i.test(v.name)) ?? voices.find(v => v.lang === locale) ??
       voices.find(v => v.lang.toLowerCase().split(/[-_]/)[0] === language)
     const failed = () => {
       if (!signal.aborted) {
@@ -124,6 +126,20 @@ export function useVoiceAssistant(lang: SupportedLang) {
       player.onended = done
       player.onerror = failed
       audio.current = player
+      mouthLevel.current=()=>player.paused?0:Math.abs(Math.sin(player.currentTime*16))
+      void fetch(cached.current.url).then(r=>r.arrayBuffer()).then(buf=>{
+        if(signal.aborted||buf.byteLength<46)return
+        const samples=new Int16Array(buf,44)
+        const rate=new DataView(buf).getUint32(24,true)
+        mouthLevel.current=()=>{
+          if(player.paused)return 0
+          const start=Math.floor(player.currentTime*rate)
+          let power=0
+          for(let i=start;i<start+512;i++)power+=(samples[i]||0)**2
+          return Math.min(1,Math.sqrt(power/512)/2400)
+        }
+      }).catch(()=>{})
+
       await player.play()
     } catch {
       if (!signal.aborted) native()
@@ -209,6 +225,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
   }, [stopListening, stopSpeaking])
 
   return {
+    mouthLevel,
     speechRecognitionSupported,
     speechSynthesisSupported,
     isListening,
@@ -216,6 +233,7 @@ export function useVoiceAssistant(lang: SupportedLang) {
     transcript,
     setTranscript,
     voiceError,
+    clearVoiceError:()=>setVoiceError(null),
     playbackError,
     startListening,
     stopListening,

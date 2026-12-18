@@ -1,0 +1,12 @@
+.usage-wrap{display:flex;align-items:center;gap:5px;position:relative;color:#203d57;font-size:14px}
+.usage-wrap .usage-trigger{display:grid;place-items:center;width:36px;height:42px;background:transparent;border-radius:24px;cursor:pointer}
+.usage-trigger:is(:hover,:focus-visible,[aria-expanded=true]){background:#edf5fa}
+.usage-card{display:none;position:absolute;z-index:9;right:-92px;bottom:100%;width:min(266px,76vw);background:#19354a;color:white;border-radius:16px;padding:14px;line-height:1.45;box-shadow:0 8px 25px #17334d38;text-align:left}
+.usage-card strong{display:block;color:#ffda85}
+.usage-card label{display:flex;align-items:flex-start;gap:9px;border-top:1px solid #ffffff40;margin-top:10px;padding-top:10px;font-size:13px;cursor:pointer}
+.usage-wrap .usage-card input[type=checkbox]{flex:none;width:17px;height:17px;accent-color:#ffca53;appearance:auto;margin-top:2px}
+.usage-card[data-open=true],.usage-trigger:focus-visible~.usage-card{display:block}
+@media(hover:hover){.usage-wrap:hover .usage-card{display:block}}
+.usage-leaf{align-self:flex-end;background:#ffffffce;padding:0 14px 0 4px;border-radius:24px;cursor:pointer}
+.usage-leaf .usage-card{top:100%;right:0;bottom:auto}
+@media(max-width:400px){.talk-compose{gap:1px}.talk-compose button{width:37px}.talk-compose .usage-trigger{width:32px}.usage-card{right:-80px}}

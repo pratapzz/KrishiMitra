@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {Activity, useEffect, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {requestJson} from '../api/client'
 import {MeadowTitle} from '../components/MeadowTitle'
@@ -12,6 +12,7 @@ type Options = {states:string[], crops:string[]}
 
 export function MandiPage({summary}:{summary:HomeSummary}) {
   const {t} = useTranslation()
+  const [fertilizer,setFertilizer] = useState(false)
   const [options,setOptions] = useState<Options>()
   const [failed,setFailed] = useState(false)
   const [state,setState] = useState('West Bengal')
@@ -24,18 +25,26 @@ export function MandiPage({summary}:{summary:HomeSummary}) {
       if(home) setState(home)
     }).catch(()=>setFailed(true))
   },[summary.profile?.state, refresh])
-  if (!options) return <button onClick={()=>{setFailed(false);setRefresh(n=>n+1)}}>{t(failed?'app.retry':'mandi.loading')}</button>
   return <div className="mandi">
     <MeadowTitle scene="budget" title={t('mandi.title')} subtitle={t('mandi.intro')}/>
-    <div className="market-filter">
-      <label>{t('mandi.state')}<select value={state} onChange={e=>setState(e.target.value)}>
-        {options.states.map(s=><option key={s}>{s}</option>)}
-      </select></label>
-      <label>{t('mandi.crop')}<select value={crop} onChange={e=>setCrop(e.target.value)}>
-        {options.crops.map(s=><option key={s} value={s}>{t('mandi.'+s)}</option>)}
-      </select></label>
+    <div className="help-switch">
+      <button aria-pressed={!fertilizer} onClick={()=>setFertilizer(false)}>{t('market.crops')}</button>
+      <button aria-pressed={fertilizer} onClick={()=>setFertilizer(true)}>{t('market.fertilizer')}</button>
     </div>
-    <Plan key={state+crop} state={state} crop={crop} summary={summary}/>
+    <Activity mode={fertilizer?'hidden':'visible'}>
+      {!options ? <button onClick={()=>{setFailed(false);setRefresh(n=>n+1)}}>{t(failed?'app.retry':'mandi.loading')}</button> : <>
+        <div className="market-filter">
+          <label>{t('mandi.state')}<select value={state} onChange={e=>setState(e.target.value)}>
+            {options.states.map(s=><option key={s}>{s}</option>)}
+          </select></label>
+          <label>{t('mandi.crop')}<select value={crop} onChange={e=>setCrop(e.target.value)}>
+            {options.crops.map(s=><option key={s} value={s}>{t('mandi.'+s)}</option>)}
+          </select></label>
+        </div>
+        <Plan key={state+crop} state={state} crop={crop} summary={summary}/>
+      </>}
+    </Activity>
+    <Activity mode={fertilizer?'visible':'hidden'}><FertilizerCosts/></Activity>
   </div>
 }
 
@@ -56,7 +65,7 @@ function Plan({state,crop,summary}:{state:string,crop:string,summary:HomeSummary
   const [unsold,setUnsold] = useState('0')
   useEffect(()=>{
     const abort = new AbortController()
-    const query = new URLSearchParams({state,crop})
+    const query = new URLSearchParams({state,crop,refresh:String(retry>0)})
     function load() {
       requestJson<Report>('/api/mandi/prices?'+query,{signal:abort.signal}).then(data=>{
         if(!abort.signal.aborted) setReport(data)
@@ -92,14 +101,14 @@ function Plan({state,crop,summary}:{state:string,crop:string,summary:HomeSummary
       {report===undefined ? <p role="status">{t('mandi.loading')}</p> : records.length && report ? <>
         <label>{t('mandi.market')}<select value={q?marketId(q):''} onChange={e=>{selectMarket(e.target.value);setPrice(undefined)}}>
           {!q && <option value="" disabled>{t("mandi.market")}</option>}
-          {report.records.map(r=><option key={marketId(r)} value={marketId(r)}>{r.market} · {r.district} · {r.variety} · {r.date}</option>)}
+          {report.records.map(r=><option key={marketId(r)} value={marketId(r)}>{r.market} · {r.district} {r.variety} · {r.date}</option>)}
         </select></label>
         {q && <><div className="mandi-date"><b>{t(q.date===report.today?'mandi.day':'mandi.old')}</b>
         {' · '}{new Date(q.date+'T12:00:00').toLocaleDateString(loc,{dateStyle:'medium'})}</div>
         <div className="mandi-prices">{quotes.map(([k,n])=><button key={k} type="button" onClick={()=>setPrice(String(n))}
           aria-pressed={amount(price ?? defaultPrice)===n}>{metric(k,money(n))}</button>)}</div>
         <div className="mandi-source"><span>₹ / {t('mandi.unit')} · {money(q.price/100)} / {t('mandi.kg')}</span>
-          <a href={report.source} target="_blank" rel="noreferrer">Commodity Online</a></div></>}
+          <a href={report.source} target="_blank" rel="noreferrer">{report.source.includes('data.gov.in')?'AGMARKNET · data.gov.in':'AGMARKNET · ACROP'}</a></div></>}
         {q && q.date!==report.today && <p>{t('mandi.choose')}</p>}
         {report.stale && <p>{t('mandi.stale')}</p>}
       </> : <p role="status">{t('mandi.empty')} <button onClick={()=>{setReport(undefined);setRetry(n=>n+1)}}>{t('app.retry')}</button></p>}
@@ -134,5 +143,63 @@ function Plan({state,crop,summary}:{state:string,crop:string,summary:HomeSummary
         {quotes.map(([k,n])=><div key={k}>{metric(k,money(n*value.sale-total))}</div>)}</div></>}
     </section> : report!==undefined && <small>{t('mandi.invalid')}</small>}
     <small>{t('mandi.notice')}</small>
+  </>
+}
+
+type Bag = {id:'urea'|'dap', kg:number, price:number}
+type Bulletin = {source:string, date:string, saved:boolean, records:Bag[]}
+
+function FertilizerCosts(){
+  const {t,i18n} = useTranslation()
+  const [data,setData] = useState<Bulletin|null>()
+  const [retry,setRetry] = useState(0)
+  const [selected,select] = useState(0)
+  const [bags,setBags] = useState('1')
+  const [quotes,setQuotes] = useState<Record<string,string>>({})
+  useEffect(()=>{
+    const controller = new AbortController()
+    requestJson<Bulletin>('/api/mandi/fertilizers',{signal:controller.signal})
+      .then(result=>{if(!controller.signal.aborted) setData(result)})
+      .catch(()=>{if(!controller.signal.aborted) setData(null)})
+    return ()=>controller.abort()
+  },[retry])
+  if(!data) return <section className="mandi-board"><div role="status">
+    {data===null ? <button onClick={()=>{setData(undefined);setRetry(n=>n+1)}}>{t('app.retry')}</button> : t('mandi.loading')}
+  </div></section>
+
+  const locale = i18n.language+'-IN'
+  const num = (n:number)=>n.toLocaleString(locale,{maximumFractionDigits:2})
+  const bag = data.records[selected]
+  const quote = quotes[bag.id] ?? ''
+  const price = quote.trim() ? amount(quote) : bag.price
+  const count = amount(bags)
+  const valid = Number.isSafeInteger(count) && count>0 && price>0 && price*count<Number.MAX_SAFE_INTEGER
+  return <>
+    <section className="mandi-board">
+      <div className="mandi-source">
+        <b>{t('market.india')}</b>
+        <span>{data.saved && t('market.saved')+' · '}{new Date(data.date+'T00:00:00').toLocaleDateString(locale,{dateStyle:'medium'})}</span>
+      </div>
+      <div className="mandi-prices fertilizer-options">
+        {data.records.map((item,index)=><button key={item.id} aria-pressed={selected===index} onClick={()=>select(index)}>
+          {t('market.'+item.id)} · {num(item.kg)} {t('market.kg')}
+          <strong>₹{num(item.price)}</strong>
+          <small>₹{num(item.price/item.kg)} {t('market.kilo')}</small>
+        </button>)}
+      </div>
+      <div className="mandi-source"><span>{t('market.bag')}</span><a href={data.source} target="_blank" rel="noreferrer">{t('market.source')} ↗</a></div>
+    </section>
+    <section className="mandi-result">
+      <div className="market-filter">
+        <label>{t('market.bags')}<input inputMode="numeric" value={bags} onChange={e=>setBags(e.target.value)}/></label>
+        <label>{t('market.local')}<input inputMode="decimal" placeholder={num(bag.price)} value={quote}
+          onChange={e=>setQuotes({...quotes,[bag.id]:e.target.value})}/></label>
+      </div>
+      <small>{t('market.hint')}</small>
+      <div className={valid?'positive':'negative'} aria-live="polite">
+        {valid ? <>{t('market.total')} · {t('market.'+bag.id)} · {num(count*bag.kg)} {t('market.kg')}
+          <strong>₹{num(price*count)}</strong></> : t('market.invalid')}
+      </div>
+    </section>
   </>
 }

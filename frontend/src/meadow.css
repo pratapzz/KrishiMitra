@@ -5,7 +5,7 @@
 .farmer-poster{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;text-shadow:0 2px 10px #16435952}
 .farmer-poster p{font-size:clamp(17px,2vw,22px);font-weight:620;letter-spacing:.05em}
 .farmer-poster :is(h1,h2){font-size:clamp(38px,6vw,72px);line-height:1.1;letter-spacing:-.055em;text-transform:uppercase;font-weight:950}
-.farmer-poster img{height:min(60svh,570px);width:100%;object-fit:contain;margin:12px 0 18px;filter:drop-shadow(0 12px 8px #25463124)}
+.farmer-poster .farmer-art{height:min(60svh,570px);width:100%;object-fit:contain;margin:12px 0 18px;filter:drop-shadow(0 12px 8px #25463124)}
 .meadow-login .login-panel{background:#ffffffbc;backdrop-filter:blur(18px);box-shadow:0 18px 68px #225e5630}
 .meadow-login .login-panel:before{background:linear-gradient(#ffffff12,#fffbca55),url(/meadow/farm.svg) center 56%/cover;height:129px}
 .meadow-login .account-primary,.sun-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:51px;background:#ffca53;color:#202f35;border-radius:99px;padding:12px 28px;font-size:16px;font-weight:720;text-shadow:none;box-shadow:0 7px 18px #ae742326}
@@ -23,7 +23,7 @@
 .meadow-welcome .farmer-poster{padding-top:22px}
 .meadow-welcome .farmer-poster h2{font-size:clamp(32px,4vw,51px)}
 .meadow-welcome .farmer-poster p{font-size:17px}
-.meadow-welcome .farmer-poster img{height:clamp(278px,44svh,420px)}
+.meadow-welcome .farmer-poster .farmer-art{height:clamp(278px,44svh,420px)}
 .meadow-top,.meadow-heading,.today-line,.weather-meta,.sky-reading,.sky-tip,.field-note strong,.meadow-shortcuts{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .meadow-user{display:flex;align-items:center;text-align:right;gap:11px;max-width:80%;line-height:1.25}
 .meadow-user>span{min-width:0}
@@ -116,7 +116,7 @@
  .meadow button,.sun-button{transition:transform .2s ease,box-shadow .2s ease}
  .meadow-cards button:hover,.sun-button:hover{transform:translateY(-4px);box-shadow:0 12px 27px #3159352b}
  .meadow button:active,.sun-button:active{transform:scale(.97)}
- .meadow-details,.meadow-summary,.farmer-poster img{animation:meadow-appear .38s ease-out}
+ .meadow-details,.meadow-summary{animation:meadow-appear .38s ease-out}
  .sky-art{animation:sky-float 5s ease-in-out infinite alternate}
  @keyframes meadow-appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
  @keyframes sky-float{to{transform:translateY(-5px)}}
@@ -163,3 +163,5 @@
  .meadow-cards button.glass{padding:6px}
  .meadow-cards{gap:10px 16px}
 }
+
+.meadow-user img{object-position:center;background:transparent;border:0}

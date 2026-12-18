@@ -36,3 +36,20 @@ def test_cache_fallback(monkeypatch):
     assert not paddy["records"] and paddy["benchmark_crop"]=="rice"
     with pytest.raises(HTTPException):
         mandi.prices("invalid","potato")
+
+
+def test_bag_units_and_price():
+    page = "Urea at &#8377;266.50 per 45 kg bag and DAP at ₹1,350 per 50 kg bag"
+    assert mandi.parse_bag_prices(page) == mandi.BAG_PRICES
+    with pytest.raises(ValueError):
+        mandi.parse_bag_prices(page.replace("45 kg", "50 kg"))
+
+
+def test_fertilizer_snapshot(monkeypatch):
+    def offline(*args, **kwargs):
+        raise httpx.ConnectError("offline")
+    monkeypatch.setattr(mandi, "_fertilizer_cache", {})
+    monkeypatch.setattr(httpx, "get", offline)
+    report = mandi.fertilizers()
+    assert report["saved"] and report["records"][0]["price"] == 266.50
+    assert report["source"] == mandi.BULLETIN

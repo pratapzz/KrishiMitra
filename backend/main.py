@@ -29,8 +29,15 @@ from backend.schemas import (
     TimelineEventPayload,
     VoiceCommandPayload,
 )
+# Optional local credentials. Host configuration always wins.
+_local = Path(__file__).resolve().parents[1] / ".env.krishimitra"
+if _local.is_file():
+    for _k,_v in json.loads(_local.read_text()).items():
+        if _k in {"GOOGLE_CLIENT_ID","GEMINI_API_KEY","KRISHIMITRA_DATABASE_URL","DATA_GOV_API_KEY"}:
+            os.environ.setdefault(_k,_v)
+
 from backend import local_ai, phone, farm_guide, passkeys
-from backend import mandi
+from backend import mandi, google_login, shared_ai
 from backend.voice_router import route_voice_command
 from src.assistant import FAQ_TOPICS, answer_farmer_question, get_quick_questions
 from src.budget_tracker import add_expense, delete_expense, list_expenses, summarize_budget
@@ -88,6 +95,8 @@ app = FastAPI(
 app.include_router(phone.router)
 app.include_router(passkeys.router)
 app.include_router(mandi.router)
+app.include_router(google_login.router)
+app.include_router(shared_ai.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -108,10 +117,10 @@ async def isolate_demo_profiles(request, call_next):
     # A browser-local demo namespace only. It provides no identity verification.
     key = request.headers.get("X-Demo-Profile", "")
     sample = phone.preview() and key.startswith("preview-")
-    if key and not sample and not re.fullmatch("(?:passkey-)?[a-f0-9]{64}", key):
+    if key and not sample and not re.fullmatch("(?:passkey-|g-)?[a-f0-9]{64}", key):
         return Response(status_code=400)
     if request.url.path.startswith("/api/") and not request.url.path.startswith("/api/auth/") and request.url.path != "/api/health" and request.method != "OPTIONS":
-        if sample or key.startswith("passkey-") or any(phone.credentials()):
+        if sample or key.startswith(("passkey-", "g-")) or (any(phone.credentials()) and not (key and google_login.client_id())):
             key = phone.identity(key)
             if not key:
                 return Response(status_code=401)
@@ -588,7 +597,9 @@ def _build_farm_context_answer(q_lower: str, lang: str, profile: dict[str, Any] 
 @app.post("/api/assistant/speech")
 def bengali_speech(payload: SpeechPayload) -> Response:
     from backend.bengali_speech import synthesize
-    if not (local_ai.MODEL / "bn.onnx").is_file() or not (local_ai.MODEL / "bn.json").is_file():
+    if (local_ai.MODEL / "indic-bn/onnx/vocoder.onnx").is_file():
+        from backend.bengali_speech import male_speech as synthesize
+    elif not (local_ai.MODEL / "bn.onnx").is_file() or not (local_ai.MODEL / "bn.json").is_file():
         raise HTTPException(503, "Bengali voice is not installed")
     try:
         audio = synthesize(payload.text)
@@ -604,7 +615,10 @@ def api_ask_assistant(payload: AskAssistantPayload) -> dict[str, Any]:
     result = answer_farmer_question(payload.question, lang=lang)
     q = farm_guide.normalize(payload.question)
     quick = next((t for t in FAQ_TOPICS if farm_guide.normalize(t["title"][lang]) == q), None)
-    if quick and not result["is_high_risk"]:
+    friendly = farm_guide.small_talk(payload.question,lang)
+    if friendly and not result["is_high_risk"]:
+        result.update(answer=friendly, matched_topic="small_talk", recommend_kvk=False)
+    elif quick and not result["is_high_risk"]:
         result.update(answer=quick["answer"][lang], matched_topic=quick["id"], recommend_kvk=False)
     elif not result["is_high_risk"] and re.search(
         r"পাতা.*(হলুদ|দাগ|কুঁক)|पत्त.*(पीले|पीली|दाग)|yellow(ing)? (leaf|leaves)|leaves.*yellow", q

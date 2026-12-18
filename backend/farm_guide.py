@@ -171,3 +171,56 @@ def answer(question, lang, result, search):
                 "I don't know about that topic. I can help with farming. Ask about crops, soil, irrigation or plant care.",
                 "मुझे इस विषय की जानकारी नहीं है। मैं खेती में मदद कर सकता हूँ। फसल, मिट्टी, सिंचाई या पौधों की देखभाल के बारे में पूछें।"), lang)
     return dict(result, answer=reply, matched_topic=topic, recommend_kvk=False, mode=mode or "Guide")
+
+
+# Match complete utterances only. A greeting must never hide a real farm question.
+_SMALL_TALK = [
+    (r"hi+|hey+|hello+|hlo|hi there|hello there|hi hello|hello hi|good (?:morning|evening|afternoon)|namaste|namaskar|হাই|হ্যালো|হেলো|হ্যালো হাই|হ্যালোও|হ্যালো স্যার|হ্যালো ভাই|হাই হ্যালো|নমস্কার|সুপ্রভাত|শুভ সকাল|আসসালামু আলাইকুম|नमस्कार|नमस्ते|हैलो|हेलो|हाय|हेल्लो|सुप्रभात",
+     ("Hello! I’m Mitra. What are you growing?", "নমস্কার! আমি মিত্র। আপনার জমিতে এখন কী চাষ করছেন?", "नमस्ते! मैं मित्र हूँ। आप अभी कौन सी फसल उगा रहे हैं?")),
+    (r"how are you(?: doing)?|how r u|কেমন আছো?|কেমন আছেন|কি খবর|কী খবর|कैसे हो|कैसे हैं|क्या हाल है",
+     ("I’m doing well, thanks! How is your farm today?", "আমি ভালো আছি, ধন্যবাদ! আপনার চাষবাস কেমন চলছে?", "मैं ठीक हूँ, धन्यवाद! आपकी खेती कैसी चल रही है?")),
+    (r"who (?:are|r) (?:you|u)|what(?:'s| is) your name|introduce yourself|tell me about yourself|what is krishi ?mitra(?: ai)?|"
+     r"(?:তুমি|আপনি) কে|(?:তোমার|আপনার) নাম (?:কি|কী|কী বলো)|নিজের (?:পরিচয় দাও|সম্পর্কে বলো?)|কৃষি ?মিত্র (?:কি|কী)|"
+     r"(?:आप|तुम) कौन (?:हो|हैं|है)|(?:आपका|तुम्हारा) नाम क्या (?:है|हैं)|अपना परिचय (?:दो|दीजिए)|"
+     r"tumi ke|apni ke|tomar nam ki|aap kaun (?:ho|hain)|tum kaun ho|aapka naam kya hai",
+     ("I’m Mitra, the farming assistant in KrishiMitra. What are you growing?",
+      "আমি মিত্র, কৃষিমিত্রের কৃষি সহায়ক। আপনি এখন কী চাষ করছেন?",
+      "मैं मित्र हूँ, कृषिमित्र का खेती सहायक। आप अभी कौन सी फसल उगा रहे हैं?")),
+    (r"what (?:can (?:you|u) do(?: for me)?|do you do|can i ask(?: you)?|are your features)|how (?:can|do) you help(?: me)?|can you help(?: me)?|help(?: me)?|"
+     r"(?:(?:তুমি|আপনি) )?(?:কি|কী)(?: (?:কি|কী))? (?:করতে (?:পারো?|পারেন)|করো?|করেন|কাজ করো?)|"
+     r"(?:(?:তুমি|আপনি) )?(?:আমাকে )?(?:কীভাবে |কিভাবে )?(?:সাহায্য|সহায়তা) করতে (?:পারো?|পারেন)|(?:তোমার|আপনার) কাজ (?:কি|কী)|সাহায্য (?:করো?|করুন)|"
+     r"(?:(?:आप|तुम) )?(?:मेरी )?(?:क्या(?: क्या)? (?:करते|कर सकते|कर सकती)|कैसे मदद कर सकते|मदद कर सकते) (?:हो|हैं|है)|"
+     r"tumi ki(?: ki)? korte paro|tumi ki koro|aap kya kar sakte (?:ho|hain)|tum kya kar sakte ho",
+     ("I can suggest crops, explain soil and irrigation, and check a leaf photo. I can also help you find market prices or plan your farm budget. Try asking “When should I water my rice?”",
+      "আমি ফসল বাছতে, মাটি ও সেচ বুঝতে আর পাতার ছবি দেখে সমস্যা চিনতে সাহায্য করি। বাজারদর দেখা ও চাষের খরচ হিসাব করতেও সাহায্য করতে পারি। যেমন, জিজ্ঞেস করুন “ধানে কখন সেচ দেব?”",
+      "मैं फसल चुनने, मिट्टी और सिंचाई समझने और पत्ते की तस्वीर देखकर समस्या पहचानने में मदद कर सकता हूँ। मंडी भाव और खेती का खर्च भी देख सकते हैं। जैसे पूछिए “धान में सिंचाई कब करूँ?”")),
+    (r"what languages do you (?:speak|know|understand)|can you speak (?:bengali|hindi|english)|তুমি কোন কোন ভাষায় কথা বলতে পারো|তুমি বাংলা বোঝো|আপনি কি বাংলা বোঝেন|आप कौन सी भाषा बोलते हैं|क्या आप हिंदी बोलते हैं",
+     ("I understand Bengali, Hindi and English. You can type or tap the microphone.",
+      "আমি বাংলা, হিন্দি আর ইংরেজি বুঝি। লিখে বা মাইকে বলে প্রশ্ন করতে পারেন।",
+      "मैं बांग्ला, हिंदी और अंग्रेज़ी समझता हूँ। आप लिखकर या माइक दबाकर पूछ सकते हैं।")),
+    (r"thanks?(?: you)?(?: so much)?|thank you|ধন্যবাদ|অনেক ধন্যবাদ|থ্যাংক ইউ|धन्यवाद|शुक्रिया",
+     ("You’re welcome! Happy farming.", "স্বাগতম! আপনার ফসল ভালো হোক।", "आपका स्वागत है! आपकी फसल अच्छी हो।")),
+    (r"ok(?:ay)?|ঠিক আছে|আচ্ছা|ঠিক আছে ধন্যবাদ|ठीक है",
+     ("All right. I’m here if you need anything else.", "আচ্ছা, আর কিছু জানতে চাইলে বলুন।", "ठीक है। कुछ और पूछना हो तो बताइए।")),
+    (r"bye|goodbye|good night|বিদায়|শুভ রাত্রি|আবার দেখা হবে|अलविदा|शुभ रात्रि",
+     ("See you soon! Take care.", "আবার কথা হবে। ভালো থাকবেন!", "फिर मिलेंगे। अपना ध्यान रखें!")),
+]
+
+
+def small_talk(question, lang):
+    text = normalize(question).replace("’", "'")
+    text = re.sub(r"[,!?।.…👋🙏😊🙂:\s-]+", " ", text).strip()
+    name = r"(?:krishi ?mitra|mitra|মিত্র|কৃষি ?মিত্র|मित्र|कृषि ?मित्र)"
+    greeting = r"(?:hi+|hey+|hello+|namaste|হাই|হ্যালো|হেলো|নমস্কার|नमस्ते|हैलो|हेलो|हाय)"
+    # Preserve a complete question even if it ends in the name of the app.
+    variants = [text]
+    plain = re.sub(rf"^{greeting} +", "", text)
+    variants.append(plain)
+    plain = re.sub(rf"^{name} | {name}$", "", plain)
+    plain = re.sub(r"^(?:তুমি|আপনি|आप|तुम) (?=কেমন|कैसे)", "", plain)
+    variants.append("hello" if re.fullmatch(name, plain) else plain)
+    for variant in variants:
+        for pattern, replies in _SMALL_TALK:
+            if re.fullmatch(unicodedata.normalize("NFC",pattern), variant):
+                return replies[{"en":0,"bn":1,"hi":2}.get(lang,0)]
+    return None

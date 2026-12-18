@@ -1,3 +1,4 @@
+import {FarmerPortrait} from '../components/FarmerPortrait'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -75,7 +76,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <button className="meadow-user" onClick={()=>onNavigate('farm')}>
           <span><small>{t(hour<12?'meadow.am':hour<17?'meadow.pm':'meadow.eve')}</small>
             <strong>{displayName || t('app.name')}</strong></span>
-          <img alt="" src="/meadow/farmer.svg"/>
+          <img alt="" src="/krishimitra-logo.png?v=mitra"/>
         </button>
       </div>
       {reminders && <div className="meadow-reminders glass">
@@ -86,7 +87,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <div className="farmer-poster">
         <p>{t('meadow.welcome')}</p>
         <h2>{t('app.name')}</h2>
-        <img src="/meadow/farmer.svg" alt=""/>
+        <FarmerPortrait/>
         <button className="sun-button" onClick={onStartVoiceFromHome}><span className="material-symbols-outlined">mic</span>{t('home.askVoiceCta')}</button>
       </div>
     </aside>

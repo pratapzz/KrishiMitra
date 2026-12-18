@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 from contextvars import ContextVar
 from datetime import datetime, timezone
 import os
@@ -106,6 +106,11 @@ def init_db(db_path: Path | None = None) -> Path:
 @contextmanager
 def get_connection(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
     """Yield an initialized SQLite connection with Row factory and foreign keys enabled."""
+    from src import cloud_store
+    if profile_key.get().startswith("google-") and cloud_store.enabled() and db_path in (None, DB_PATH):
+        with cloud_farm(profile_key.get()) as conn:
+            yield conn
+        return
     target = init_db(db_path)
     conn = sqlite3.connect(target)
     conn.row_factory = sqlite3.Row
@@ -118,3 +123,25 @@ def get_connection(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
         raise
     finally:
         conn.close()
+
+
+@contextmanager
+def cloud_farm(owner: str):
+    """Lock one farmer's snapshot for the duration of each SQLite transaction."""
+    from src.cloud_store import transaction
+    with transaction() as db, closing(sqlite3.connect(":memory:")) as conn:
+        row = db.execute("SELECT farm FROM krishi_private.farmers WHERE id=%s FOR UPDATE",
+                         (owner,)).fetchone()
+        if row is None:
+            raise RuntimeError("Account unavailable")
+        if row[0]:
+            conn.deserialize(bytes(row[0]))
+        else:
+            conn.executescript(SCHEMA_SQL)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys=ON")
+        yield conn
+        conn.commit()
+        if conn.total_changes:
+            db.execute("UPDATE krishi_private.farmers SET farm=%s WHERE id=%s",
+                       (conn.serialize(), owner))

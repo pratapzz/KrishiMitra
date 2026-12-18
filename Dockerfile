@@ -15,6 +15,8 @@ COPY setup_leaf.py ./
 COPY models/leaf/ models/leaf/
 RUN python setup_leaf.py
 COPY models/ models/
+COPY setup_voice.py voice-manifest.json ./
+RUN python setup_voice.py
 COPY data/raw/ data/raw/
 COPY data/processed/ data/processed/
 COPY src/ src/

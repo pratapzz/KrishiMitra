@@ -8,13 +8,13 @@
   box-shadow:0 22px 72px #14423730,0 3px 10px #2c523a12;
 }
 .auth-land {
-  position:relative; isolation:isolate; overflow:hidden; text-align:center; padding-top:74px;
+  position:relative; isolation:isolate; overflow:hidden; text-align:center; padding-top:32px;
   background:linear-gradient(#a2ddf9 0%,#cfeefd 25%,#cfeefd00 51%), url('/meadow/farm.svg') 55% bottom / auto 85% no-repeat,#cfeefd;
 }
 .auth-brand {display:flex;gap:10px;justify-content:center;align-items:center;font-weight:850;font-size:clamp(32px,3.5vw,43px);line-height:1.35}
 .auth-brand span {background:#19593f;color:#ffdb65;font-size:31px;padding:9px;border-radius:45% 45% 45% 12%}
 .auth-land p {font-size:18px;font-weight:550;margin:9px 0}
-.auth-land img {position:absolute;bottom:-3%;left:50%;transform:translateX(-50%);width:86%;height:68%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 14px 10px #233d3430)}
+.auth-land .farmer-art {position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:86%;height:65%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 14px 10px #233d3430)}
 .auth-panel {padding:32px clamp(32px,4.5vw,66px) 35px;min-width:0;align-self:center}
 .auth-panel button {display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:650;cursor:pointer;transition:background-color .16s,box-shadow .16s}
 .auth-panel button:disabled {opacity:.52;cursor:default}
@@ -61,7 +61,7 @@
   .auth-panel {padding:17px clamp(17px,5.5vw,32px) 22px}
   .auth-land {height:clamp(108px,17svh,152px);padding:0 0 0 6%;text-align:left;display:flex;justify-content:center;flex-direction:column;
     background:linear-gradient(95deg,#d2f3fc 3%,#e6f8eba6 48%,transparent 76%),url('/meadow/farm.svg') center 63%/cover}
-  .auth-land img {width:33%;height:115%;bottom:-18%;left:81%}
+  .auth-land .farmer-art {width:33%;height:105%;bottom:-8%;left:81%}
   .auth-brand {justify-content:flex-start;font-size:clamp(22px,6vw,29px);gap:6px}
   .auth-brand span {font-size:20px;padding:6px}
   .auth-land p {font-size:13px;margin:5px 0;font-weight:650}
@@ -70,4 +70,20 @@
   .auth-private {margin-top:12px;padding-top:14px;font-size:12px}
   .auth-langs button {padding:3px 7px;min-width:42px}
   .auth-methods button {font-size:15px}
+}
+.auth-panel label.auth-control{display:block;font-weight:600}.auth-panel label .auth-field{margin-top:7px}
+
+.auth-brand img{width:1.26em;height:1.26em}
+@media(min-width:741px){.auth-shell{min-height:490px}}
+
+.auth-panel .auth-control{display:block;font-weight:600}
+.auth-panel .auth-control .auth-field{margin-top:7px}
+.remember-device{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;cursor:pointer}
+.remember-device input{width:18px;height:18px;accent-color:#19593f}
+.auth-land .password-art{width:100%;height:calc(100% - 137px);bottom:0}
+@media(max-width:740px){
+  .auth-land:has(.password-art){min-height:135px;height:clamp(135px,22svh,190px)}
+  .auth-land .password-art{height:96%;width:43%;left:78%;bottom:0}
+  .auth-land:has(.password-art) .auth-brand{font-size:clamp(18px,5vw,25px);gap:5px}
+  .auth-land:has(.password-art) p{max-width:51%}
 }

@@ -64,7 +64,7 @@
 .meadow-title:is([data-scene=profile],[data-scene=mitra]) .meadow-picture {
   background:url('/meadow/cloud.svg') right bottom / cover;
 }
-.meadow-title:is([data-scene=profile],[data-scene=mitra]) img {height:185%;width:100%;object-fit:contain;object-position:50% 0;top:4%}
+.meadow-title:is([data-scene=profile],[data-scene=mitra]) .farmer-art {position:absolute;inset:0;height:185%;width:100%;object-fit:contain;object-position:50% 0;top:4%}
 .meadow-picture span {position:absolute;display:grid;place-items:center;right:8%;bottom:12%;width:42px;height:42px;border-radius:50%;background:#fff6d4;color:#244354;box-shadow:0 5px 14px #15252c22}
 .meadow-title[data-scene=profile] p:first-of-type {display:none}
 .meadow-title[data-scene=profile] .flex {margin-top:14px;gap:8px}
@@ -104,7 +104,16 @@
 .ask-weather:hover,.leaf-gallery:hover{background:#fff7ce;color:var(--ink)}
 .mitra-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:#ffffffa8;margin-top:10px;border-radius:20px;font-size:12px;color:#1c594b;font-weight:600}
 .mitra-status:before{content:"";height:8px;width:8px;border-radius:50%;background:#349267}
-.mitra-mic {background:#216456;box-shadow:0 0 0 8px #c2e7d7,0 0 0 15px #e8f8ea;margin:10px 0 13px}
+.help-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#ffffffac;border-radius:26px;padding:5px;box-shadow:0 6px 20px #24455613}
+.help-switch button{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:22px;min-height:48px;font-weight:700;font-size:14px;padding:5px;color:#294257}
+.help-switch button[aria-pressed=true],.leaf-mic,.mitra-mic:not(.bg-error){background:linear-gradient(145deg,#ffe393,#ffc34c);color:#172f42;box-shadow:0 4px 12px #ae691c21}
+.mitra-mic{margin:14px 0 16px}
+.mitra-mic:not(.bg-error){box-shadow:0 0 0 7px #fff8db,0 0 0 13px #ffffff9c,0 12px 24px #284c7138;border:1px solid #fff2bb}
+.mitra-mic span{font-size:36px}
+.mitra-mic:not(.bg-error):hover{background:#ffda78}
+.mitra-mic:active{transform:scale(.96)}
+.farm-shell[data-screen=ask] .leaf-mic{color:var(--ink)}
+@media(max-width:360px){.help-switch button{font-size:13px;gap:3px}.help-switch button span{font-size:18px}}
 .mitra-mic.bg-error {background:#b53930;box-shadow:0 0 0 8px #f6bca9,0 0 0 15px #ffefdd}
 .mitra-question{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:20px;line-height:1.4}
 .mitra-question .material-symbols-outlined{background:#ffe39b;color:var(--ink);padding:7px;font-size:17px;border-radius:50%}
@@ -155,3 +164,5 @@
  .meadow-tabs button,.mitra-question,.camera-tile,.leaf-gallery{transition:background-color .2s ease,transform .2s ease}
  .meadow-tabs button:active,.mitra-question:active,.camera-tile:active{transform:scale(.97)}
 }
+
+.welcome-land .welcome-brand img.brand-icon{position:static;width:34px;height:34px;z-index:auto;animation:none;object-fit:contain}

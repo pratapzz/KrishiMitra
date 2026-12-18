@@ -64,3 +64,29 @@ def synthesize(text: str) -> bytes:
             wav.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
             wav.writeframes(bytes(_rate // 2))
     return output.getvalue()
+
+
+@lru_cache(maxsize=1)
+def _male_voice():
+    import sys
+    folder = MODEL / "indic-bn"
+    sys.path.insert(0, str(folder))
+    try:
+        from indic_tiny_tts import TinyTTSOnnx
+        return TinyTTSOnnx.from_pretrained(str(folder), threads=1)
+    finally:
+        sys.path.remove(str(folder))
+
+
+def male_speech(text: str) -> bytes:
+    phrases = list(_phrases(text))
+    if not phrases or len(phrases) > 24:
+        raise ValueError("Expected a short Bengali message")
+    output = BytesIO()
+    with _lock:
+        voice = _male_voice()
+        samples = np.concatenate([voice.synthesize(t, voice="male", speed=.96) for t in phrases])
+        with wave.open(output, "wb") as wav:
+            wav.setparams((1, 2, voice.sample_rate, 0, "NONE", ""))
+            wav.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
+    return output.getvalue()

@@ -42,7 +42,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <header className="welcome-land">
           <img src="/meadow/farm.svg" alt="" fetchPriority="high" />
           <div className="welcome-brand">
-            <span aria-hidden="true" className="material-symbols-outlined">eco</span>
+            <img className="brand-icon" alt="" src="/krishimitra-logo.png?v=mitra"/>
             <h1>{t('app.name')}</h1>
           </div>
           <p>{t('planner.tag')}</p>

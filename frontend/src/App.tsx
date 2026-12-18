@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from './api/client'
 import './meadow.css'
 import './meadow-pages.css'
-import { PhoneLogin, WelcomePoster } from './components/PhoneLogin'
+import { GoogleLogin, WelcomePoster } from './components/GoogleLogin'
 import { BottomNav } from './components/BottomNav'
 import { OnboardingFlow, type OnboardingStep } from './components/OnboardingFlow'
 import {
@@ -42,13 +42,13 @@ function getInitialParams(): {
   const rawSub = params.get('sub')
   const rawSec = params.get('sec')
   const rawLang = params.get('lang')
-  const validTabs: NavTab[] = ['mandi', 'home', 'farm', 'crops', 'ask', 'more']
+  const validTabs: NavTab[] = ['home', 'farm', 'crops', 'ask', 'more']
   const validSubs: CropsSubTab[] = ['journey', 'advisor', 'leaf', 'library']
   const validSecs: MoreSection[] = ['budget', 'weather', 'insights', 'about']
   const validLangs: SupportedLang[] = ['bn', 'en', 'hi']
 
   return {
-    tab: validTabs.includes(rawTab as NavTab) ? (rawTab as NavTab) : 'home',
+    tab: rawTab === 'crops' && rawSub === 'leaf' ? 'ask' : validTabs.includes(rawTab as NavTab) ? (rawTab as NavTab) : 'home',
     sub: validSubs.includes(rawSub as CropsSubTab) ? (rawSub as CropsSubTab) : 'advisor',
     sec: validSecs.includes(rawSec as MoreSection) ? (rawSec as MoreSection) : 'budget',
     lang: validLangs.includes(rawLang as SupportedLang) ? (rawLang as SupportedLang) : undefined,
@@ -60,16 +60,35 @@ const demo = document.querySelector('meta[name="demo"]') !== null
 
 export function App() {
   const [signedIn,setSignedIn] = useState(() => demo || !!sessionStorage.getItem('km-profile'))
+  const [resuming,setResuming]=useState(()=>!signedIn&&!new URLSearchParams(location.search).has('signedout'))
+  useEffect(()=>{
+    if(!resuming)return
+    const controller=new AbortController()
+    fetch('/api/auth/google/resume',{method:'POST',signal:controller.signal})
+      .then(r=>r.ok?r.json():null).then(data=>{
+        if(!controller.signal.aborted&&data?.token){
+          sessionStorage.setItem('km-profile',data.token)
+          setSignedIn(true)
+        }
+      }).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setResuming(false)})
+    return ()=>controller.abort()
+  },[resuming])
   const [showPoster,setShowPoster] = useState(()=>new URLSearchParams(location.search).get('welcome')==='1')
+  if(resuming)return <main className="meadow-entry"><img width="84" src="/krishimitra-logo.png?v=mitra" alt="KrishiMitra"/></main>
   if (signedIn && showPoster) return <WelcomePoster onStart={()=>setShowPoster(false)}/>
-  if (!signedIn) return <PhoneLogin onLogin={() => setSignedIn(true)} />
+  if (!signedIn) return <GoogleLogin onLogin={() => setSignedIn(true)} />
   return <FarmApp />
 }
 
-function logout() {
-  void fetch('/api/auth/logout',{method:'POST',keepalive:true,headers:{'X-Demo-Profile':sessionStorage.getItem('km-profile')||''}})
+async function logout() {
+  window.google?.accounts.id.disableAutoSelect()
+  await fetch('/api/auth/logout',{method:'POST',keepalive:true,headers:{'X-Demo-Profile':sessionStorage.getItem('km-profile')||''}}).catch(()=>{})
+  returnToLogin()
+}
+
+function returnToLogin() {
   for (const key of ['km-profile','km-ending','km-ready','km-place','km-weather-town']) sessionStorage.removeItem(key)
-  window.location.replace('/?login=1')
+  window.location.replace('/?login=1&signedout=1')
 }
 
 function FarmApp() {
@@ -83,7 +102,7 @@ function FarmApp() {
   function finishSetup() {
     sessionStorage.setItem('km-ready','1')
     setOnboardingStep('done')
-    setActiveTab(initialParams.tab === 'ask' || initialParams.tab === 'mandi' ? initialParams.tab : 'home')
+    setActiveTab('home')
     window.scrollTo(0,0)
   }
 
@@ -102,6 +121,7 @@ function FarmApp() {
   const [cropsSubTab, setCropsSubTab] = useState<CropsSubTab>(initialParams.sub)
   const [moreSection, setMoreSection] = useState<MoreSection>(initialParams.sec)
   const [cropFilter, setCropFilter] = useState('')
+  const [showLeaf,setShowLeaf] = useState(initialParams.tab === 'ask' && initialParams.sub === 'leaf')
   const [autoListenAsk, setAutoListenAsk] = useState(false)
 
   const [summary, setSummary] = useState<HomeSummary | null>(null)
@@ -287,8 +307,10 @@ function FarmApp() {
     moreSec?: MoreSection,
     libraryFilter?: string,
   ) => {
-    setActiveTab(tab)
-    if (cropsSub) setCropsSubTab(cropsSub)
+    const leaf = tab === 'crops' && cropsSub === 'leaf'
+    setActiveTab(leaf ? 'ask' : tab)
+    setShowLeaf(leaf)
+    if (cropsSub && !leaf) setCropsSubTab(cropsSub)
     if (moreSec) setMoreSection(moreSec)
     if (tab !== 'crops' || libraryFilter) setCropFilter(libraryFilter ?? '')
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
@@ -333,6 +355,21 @@ function FarmApp() {
     </main></div>
   )
 
+  const cropsPanel = (section: CropsSubTab) => summary && (
+    <MyCropsPage soil={soil} onSoil={setSoil}
+      subTab={section}
+      onSubTabChange={next=>handleNavigate('crops', next)}
+      farmProfile={summary.profile}
+      manualWeather={manualWeather}
+      datasetMedians={summary.dataset_medians}
+      selectedCropFilter={cropFilter}
+      onFilterChange={setCropFilter}
+      onGoToFarm={() => handleNavigate('farm')}
+      onJourneyChanged={refreshSummary}
+      currentLang={currentLang}
+    />
+  )
+
   return (
     <div data-screen={activeTab} className="farm-shell bg-surface text-on-surface font-body min-h-screen flex flex-col">
       {/* Stitch Sticky Top App Bar */}
@@ -344,7 +381,7 @@ function FarmApp() {
             className="flex items-center gap-gutter-sm text-left"
           >
             <img
-              src="/krishimitra-logo.png"
+              src="/krishimitra-logo.png?v=mitra"
               alt={t('app.name')}
               className="w-10 h-10 rounded-full object-cover border border-outline-soft shrink-0"
             />
@@ -446,32 +483,22 @@ function FarmApp() {
               />
             )}
 
-            {activeTab === 'crops' && (
-              <MyCropsPage soil={soil} onSoil={setSoil}
-                subTab={cropsSubTab}
-                onSubTabChange={setCropsSubTab}
-                farmProfile={summary.profile}
-                manualWeather={manualWeather}
-                datasetMedians={summary.dataset_medians}
-                selectedCropFilter={cropFilter}
-                onFilterChange={setCropFilter}
-                onGoToFarm={() => handleNavigate('farm')}
-                onJourneyChanged={refreshSummary}
-                currentLang={currentLang}
-              />
-            )}
-
+            {activeTab === 'crops' && cropsPanel(cropsSubTab)}
             {activeTab === 'ask' && (
               <AskMitraPage forecast={liveWeather?.forecast} soil={soil} weather={manualWeather} medians={summary.dataset_medians} key={currentLang}
                 currentLang={currentLang}
                 autoListenOnOpen={autoListenAsk}
                 onConsumedAutoListen={() => setAutoListenAsk(false)}
                 onVoiceNavigate={handleNavigate}
-              />
+                showLeaf={showLeaf} onModeChange={setShowLeaf}
+              >
+                {cropsPanel('leaf')}
+              </AskMitraPage>
             )}
 
             {activeTab === 'more' && (
               <MorePage onLogout={demo ? undefined : logout}
+                onSignIn={!demo && sessionStorage.getItem('km-profile') === localStorage.getItem('km-guest') ? returnToLogin : undefined}
                 section={moreSection}
                 onSectionChange={setMoreSection}
                 currentLang={currentLang}
@@ -498,8 +525,8 @@ function FarmApp() {
         )}
       </main>
 
-      <BottomNav activeTab={activeTab==='crops' && cropsSubTab==='leaf' ? 'leaf' : activeTab}
-        onSelect={tab=>tab==='leaf'?handleNavigate('crops','leaf'):handleNavigate(tab,tab==='crops'?'advisor':undefined)} />
+      <BottomNav activeTab={activeTab}
+        onSelect={tab=>handleNavigate(tab,tab==='crops'?'advisor':undefined)} />
     </div>
   )
 }

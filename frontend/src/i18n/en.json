@@ -1,8 +1,62 @@
 {
+  "talk": {
+    "check": "Check microphone",
+    "ready": "Microphone access works. If voice typing fails, tap the circle beside the mic and enable Google and retry.",
+    "blocked": "Microphone unavailable. Allow access in Chrome’s site settings and your device settings.",
+
+    "cancel": "Discard",
+    "retry": "Retry with a voice recording",
+    "hello": "Hello! I’m Mitra. What would you like to know about your farm?",
+    "listen": "Listen to Mitra",
+    "record": "Tap again to send · 20 seconds max",
+    "permission": "Allow microphone access in your browser and device settings. If voice typing is unavailable, tap the circle beside the mic and enable Google and tap the mic again.",
+    "write": "Ask about your farm…",
+    "clear": "New chat"
+  },
+  "signin": {
+    "remember": "Remember me on this device for 7 days",
+    "show": "Show password",
+    "hide": "Hide password",
+
+    "title": "Welcome to KrishiMitra",
+    "note": "Choose your Google account to keep your farm and crop history together.",
+    "google": "Continue with Google",
+    "missing": "Google sign-in is unavailable. Try again or explore as a guest.",
+    "returning": "Unlock your farm",
+    "hint": "Choose a new KrishiMitra password of at least 10 characters. Do not use your Google password.",
+    "appOnly": "Enter your KrishiMitra password.",
+    "continue": "Continue",
+    "failed": "Please choose your Google account again.",
+    "wrong": "Incorrect password. Please try again.",
+    "profile": "Google account",
+    "chat": "Questions today",
+    "leaf": "Photo checks today",
+    "left": "{{remaining}} of {{limit}} left",
+    "basic": "Local guide only",
+    "consent": "Use Google for questions, voice clips and photos. Avoid personal details. Free services may use submissions to improve models.",
+    "reset": "Daily limit reached. Local help is still available. Resets at midnight in India."
+  },
+  "market": {
+    "crops": "Crop prices",
+    "fertilizer": "Fertilizer cost",
+    "urea": "Urea",
+    "dap": "DAP",
+    "india": "India · Subsidized prices",
+    "saved": "Saved prices",
+    "bag": "Per bag",
+    "kilo": "Per kg",
+    "kg": "kg",
+    "bags": "Number of bags",
+    "local": "Shop price per bag (₹)",
+    "hint": "Leave blank to use the published price. Local prices may vary.",
+    "total": "Estimated cost",
+    "invalid": "Enter a whole number of bags and a positive price.",
+    "source": "Government of India"
+  },
   "mandi": {
-    "nav": "Mandi",
-    "title": "Mandi prices & returns",
-    "intro": "Choose a market and estimate returns for your field.",
+    "nav": "Market",
+    "title": "Market",
+    "intro": "Check crop prices or plan your fertilizer costs.",
     "crop": "Crop",
     "state": "State",
     "market": "Market & variety",
@@ -10,7 +64,7 @@
     "old": "Earlier price",
     "stale": "Refresh unavailable. Showing cached prices.",
     "min": "Low",
-    "avg": "Average wholesale",
+    "avg": "Modal price",
     "max": "High",
     "unit": "quintal",
     "kg": "kg",
@@ -113,7 +167,7 @@
   "account": {
     "estimate": "Illustrative matches using dataset soil estimates and these weather readings: {{crops}}. Enter your soil readings before deciding.",
     "phone": "Mobile number",
-    "login": "Log in",
+    "login": "Sign in",
     "notice": "Demo only. Use any sample number. No OTP or identity verification.",
     "invalid": "Enter a valid 10-digit Indian mobile number.",
     "skip": "Skip for now",
@@ -165,7 +219,7 @@
     "home": "Home",
     "farm": "My Farm",
     "crops": "My Crops",
-    "ask": "Ask Mitra",
+    "ask": "Mitra Help",
     "more": "Settings"
   },
   "home": {
@@ -649,7 +703,7 @@
     "connect": "Connect",
     "remove": "Disconnect",
     "fail": "Check key and quota.",
-    "local": "Gemini unavailable. Showing app guidance.",
+    "local": "Local guide only",
     "outside": "I don’t know about that. Please ask about farming.",
     "safety": "Preliminary assessment only. Consult an agricultural expert before treatment."
   }

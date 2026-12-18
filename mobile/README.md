@@ -4,7 +4,7 @@ The Capacitor project uses package `app.krishimitra.mobile` and Android 8.0 or l
 
 ## Build a test APK
 
-From the repository root, use Node 24, JDK 21 and an Android SDK with platform 37 and build tools 37.0.0.
+From the repository root, use Node 24, JDK 21 and an Android SDK with platform 36 and build tools 36.0.0.
 
 ```sh
 npm --prefix frontend ci

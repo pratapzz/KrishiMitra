@@ -204,7 +204,7 @@
     "range": "Min {{low}} · Max {{high}}",
     "closest": "3 closest crops",
     "approximate": "These are approximate matches. Check your soil and weather readings before choosing what to plant.",
-    "similar": "Similar readings",
+    "similarityNote": "Each percentage compares your seven readings with similar samples for that crop. It does not predict harvest success.",
     "weak": "No clear match. Check these readings before choosing a crop.",
     "localCrop": "Your district reported growing this crop in {{years}} years between 1997 and 2015.",
     "noLocal": "Local records do not confirm this crop. Check with your agriculture office.",

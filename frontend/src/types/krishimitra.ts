@@ -95,6 +95,7 @@ export interface TopPrediction {
 
 export interface PersonalizedAdviceResponse {
   nearest_crops?: string[]
+  nearest_matches: {crop: string, similarity: number}[]
   check_readings?: boolean
   outside_fields?: string[]
   district_years?: number

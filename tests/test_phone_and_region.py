@@ -72,3 +72,20 @@ def test_three_nearby_crops_for_unusual_readings():
     assert result["check_readings"]
     assert len(result["nearest_crops"]) == len(set(result["nearest_crops"])) == 3
     assert result["nearest_crops"] == ["kidneybeans", "pigeonpeas", "mango"]
+
+
+def test_crop_similarity_at_limits_and_for_example():
+    import json
+    from pathlib import Path
+    bounds = json.loads((Path(__file__).parents[1] / "frontend/src/bounds.json").read_text())
+    client = TestClient(app)
+    example = client.get("/api/advisor/example").json()["inputs"]
+    for data in [example, *({key: pair[i] for key, pair in bounds.items()} for i in (0, 1))]:
+        result = client.post("/api/advisor/predict", json=data).json()
+        matches = result["nearest_matches"]
+        assert len(matches) == len({row["crop"] for row in matches}) == 3
+        assert [row["crop"] for row in matches] == result["nearest_crops"]
+        a, b, c = [row["similarity"] for row in matches]
+        assert 100 >= a >= b >= c >= 0
+        if data == example:
+            assert matches[0]["crop"] == "rice"

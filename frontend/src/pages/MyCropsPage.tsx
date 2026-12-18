@@ -378,10 +378,35 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
     }
   }
 
-  const ranked = advice?.ml_result.top_predictions.filter(p => (p.probability ?? 1) > 0) ?? []
-  const matches = [...ranked, ...(advice?.nearest_crops ?? [])
-    .filter(crop => !ranked.some(p => p.crop === crop))
-    .map(crop => ({crop, probability: null}))].slice(0, 3)
+  const comparison = advice && (
+    <section className="bg-surface-card rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+      <h3 className="font-headline text-headline-lg">{t('account.closest')}</h3>
+      <ol className="flex flex-col gap-gutter-md">
+        {advice.nearest_matches.map(({crop, similarity}, i) => (
+          <li key={crop} className="crop-line">
+            <CropPhoto crop={crop} />
+            <div className="flex justify-between items-center gap-2">
+              <strong>#{i+1} · {t('crops.names.' + crop, {defaultValue: crop})}</strong>
+              <span className="font-mono-num font-bold text-primary">{similarity.toFixed(1)}%</span>
+            </div>
+            <div aria-hidden="true" className="h-2.5 rounded-full bg-mint-container overflow-hidden">
+              <div className="km-score h-full bg-primary rounded-full" style={{width: similarity + '%'}} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="text-body-md text-on-surface-muted">{t('account.similarityNote')}</p>
+      {advice.check_readings && <>
+        <p className="bg-yellow-container text-on-yellow-container rounded-xl p-gutter-md">
+          {t('account.approximate')}
+        </p>
+        <button type="button" className="edit-readings" onClick={() => {
+          setAdvice(null)
+          requestAnimationFrame(() => document.querySelector<HTMLInputElement>('#advisor-fields input')?.focus())
+        }}>{t('account.edit')} →</button>
+      </>}
+    </section>
+  )
 
   const activeJourney = journeys.find((j) => j.id === selectedJourneyId) || journeys[0] || null
   const filteredLibrary = library.filter((item) => {
@@ -805,26 +830,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
 
           {advice && (
             <div ref={resultRef} tabIndex={-1} aria-live="polite" className="km-result flex flex-col gap-gutter-md">
-              {advice.check_readings ? (
-                <section className="bg-surface-card rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-                  <h3 className="font-headline text-headline-lg">{t('account.closest')}</h3>
-                  <ol className="flex flex-col gap-gutter-sm">
-                    {(advice.nearest_crops ?? advice.ml_result.top_predictions.map(p => p.crop)).map((crop, i) => (
-                      <li key={crop} className="crop-line">
-                        <CropPhoto crop={crop} />
-                        <strong className="row-span-2">#{i+1} · {t('crops.names.'+crop, {defaultValue:crop})}</strong>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="bg-yellow-container text-on-yellow-container rounded-xl p-gutter-md">
-                    {t('account.approximate')}
-                  </p>
-                  <button type="button" className="edit-readings" onClick={() => {
-                    setAdvice(null)
-                    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('#advisor-fields input')?.focus())
-                  }}>{t('account.edit')} →</button>
-                </section>
-              ) : <>
+              {advice.check_readings ? comparison : <>
               {/* Stitch Primary Result Banner */}
               <section className="crop-winner bg-mint-container text-on-mint-container rounded-2xl p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
                 <CropPhoto crop={advice.ml_result.predicted_crop} />
@@ -851,6 +857,7 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
                 </div>
               </section>
 
+              {comparison}
               {advisorError && <p role="alert">{advisorError}</p>}
               {advice.ml_result.warnings.length > 0 && (
                 <div className="bg-yellow-container text-on-yellow-container rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
@@ -868,42 +875,6 @@ export const MyCropsPage: React.FC<MyCropsPageProps> = ({
               <aside className="bg-sky-container text-on-sky-container rounded-lg p-gutter-md font-body text-body-md">
                 {t('crops.advisor.scopeNote')}
               </aside>
-
-              {/* Top 3 probabilities */}
-              <section className="bg-surface-card rounded-2xl p-gutter-lg shadow-sm border border-outline-soft flex flex-col gap-gutter-sm">
-                <h3 className="font-headline text-headline-md text-on-surface">
-                  {t('crops.advisor.topThreeTitle')}
-                </h3>
-                <div className="flex flex-col gap-gutter-sm">
-                  {matches.map((pred, idx) => {
-                    if (pred.probability == null) return (
-                      <div key={pred.crop} className="crop-line">
-                        <CropPhoto crop={pred.crop} />
-                        <span>#{idx+1} {t('crops.names.'+pred.crop, {defaultValue:pred.crop})}</span>
-                        <small>{t('account.similar')}</small>
-                      </div>
-                    )
-                    const pct = pred.probability * 100
-                    return (
-                      <div key={pred.crop} className="crop-line"><CropPhoto crop={pred.crop} />
-                        <div className="flex justify-between font-body text-body-md font-mono-num mb-1">
-                          <span>
-                            #{idx + 1}{' '}
-                            {t(`crops.names.${pred.crop}`, { defaultValue: pred.crop })}
-                          </span>
-                          <span>{pct.toFixed(1)}%</span>
-                        </div>
-                        <div className="w-full h-2.5 rounded-full bg-mint-container overflow-hidden">
-                          <div
-                            className="km-score h-full bg-primary rounded-full"
-                            style={{ animationDelay: `${idx * 80}ms`, width: `${Math.min(100, Math.max(4, pct))}%` }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </section>
 
               {/* Personalized Context Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">

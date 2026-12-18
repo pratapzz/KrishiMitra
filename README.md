@@ -17,7 +17,7 @@ Choose **Explore as a guest** to get started without an account. Farm setup is o
 | [![Farmer illustration on the welcome screen](docs/screens/welcome.png)](docs/screens/welcome.png) | [![Home with farm shortcuts and Kolkata weather](docs/screens/home.png)](docs/screens/home.png) | [![Expanded forecast with humidity and wind](docs/screens/weather.png)](docs/screens/weather.png) | [![Rice ranks first for the example soil readings](docs/screens/advisor.png)](docs/screens/advisor.png) |
 
 - **Weather** uses device location or a place you select. Expand the card to see the forecast, humidity and wind.
-- **Crop Advisor** compares nitrogen, phosphorus, potassium, temperature, humidity, soil pH and rainfall. Select **Edit readings** to change one value while keeping the other six.
+- **Crop Advisor** compares nitrogen, phosphorus, potassium, temperature, humidity, soil pH and rainfall. It ranks the three closest crops by how closely your readings match the five nearest samples for each crop. Each percentage measures similarity, not the likelihood of a successful harvest. Select **Edit readings** to change one value while keeping the other six.
 - **My Farm** keeps land details and crop records together. Use the diary to track observations and the budget to record expenses.
 
 ## Follow up in the field

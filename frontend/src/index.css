@@ -4,6 +4,15 @@
 @import "@fontsource-variable/noto-sans-devanagari";
 @import "tailwindcss";
 
+@layer base {
+  :root { color-scheme: only light; }
+  button, input[type="button"], input[type="submit"] {
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-tap-highlight-color: rgba(32, 92, 67, 0.12);
+  }
+}
+
 @theme {
   --color-primary: #205C43;
   --color-primary-deep: #174A36;

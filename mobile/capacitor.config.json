@@ -2,5 +2,8 @@
   "appId": "app.krishimitra.mobile",
   "appName": "KrishiMitra",
   "webDir": "../frontend/dist",
-  "plugins": { "CapacitorHttp": { "enabled": true } }
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "SystemBars": { "style": "LIGHT", "insetsHandling": "disable" }
+  }
 }

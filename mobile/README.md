@@ -18,7 +18,7 @@ The file is `app/build/outputs/apk/debug/app-debug.apk` relative to the Android 
 
 ## Before a device demo
 
-1. Verify the [service health endpoint](https://krishimitra-ciya.onrender.com/api/health). The API host is set in [transport.ts](../frontend/src/api/transport.ts). Updating the Android bundle does not update the server.
+1. Verify the [service health endpoint](https://krishimitra-india.onrender.com/api/health). The API host is set in [transport.ts](../frontend/src/api/transport.ts). Updating the Android bundle does not update the server.
 2. For Google login, register this Android package and the signing certificate SHA-1 from the build log in the same Google project as the server web client. Set the web client ID on the backend. Android Credential Manager returns an ID token for server verification. No provider secret belongs in the APK.
 3. Start with guest access. Verify Home opens in the app, switch languages, try a crop example and check that the bottom bar clears system navigation.
 4. Test location, microphone, camera and gallery on a physical device. Deny each permission once and check that manual location, typing and photo selection remain usable.

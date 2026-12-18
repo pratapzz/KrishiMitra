@@ -1,4 +1,4 @@
-const serviceOrigin = 'https://krishimitra-ciya.onrender.com'
+const serviceOrigin = 'https://krishimitra-india.onrender.com'
 
 // Android packages the web UI locally. Network calls still go to the farm service.
 export function serviceFetch(path:string, options:RequestInit = {}) {

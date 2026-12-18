@@ -3,7 +3,7 @@
   <h1>KrishiMitra · কৃষিমিত্র · कृषिमित्र</h1>
   <p>Farm planning, crop health and market prices for growers in India.</p>
   <p><strong>বাংলা · हिन्दी · English</strong> &nbsp; | &nbsp; Web and Android</p>
-  <p><a href="https://krishimitra-ciya.onrender.com/"><strong>Open KrishiMitra</strong></a> · <a href="#run-locally">Local setup</a> · <a href="mobile/README.md">Android build</a> · <a href="docs/OPERATIONS.md">Configuration</a></p>
+  <p><a href="https://krishimitra-india.onrender.com/"><strong>Open KrishiMitra</strong></a> · <a href="#run-locally">Local setup</a> · <a href="mobile/README.md">Android build</a> · <a href="docs/OPERATIONS.md">Configuration</a></p>
 </div>
 
 KrishiMitra helps farmers decide what to grow, track changes in their fields and estimate what a harvest could earn. A grower can compare crops against a soil report, record a leaf problem and revisit the observation alongside costs and market prices.

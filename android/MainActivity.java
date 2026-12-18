@@ -11,7 +11,7 @@ import android.widget.Toast;
 public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://krishimitra-ciya.onrender.com/"));
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://krishimitra-india.onrender.com/"));
         Bundle options = new Bundle();
         options.putBinder("android.support.customtabs.extra.SESSION", null);
         options.putInt("android.support.customtabs.extra.TOOLBAR_COLOR", 0xffd5efe3);

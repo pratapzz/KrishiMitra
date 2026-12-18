@@ -53,7 +53,7 @@ def parse_prices(page: str, crop: str, state: str, today: date):
 
 
 STATES = sorted(set(YIELDS) | {"Andaman and Nicobar Islands","Chandigarh",
-    "Dadra and Nagar Haveli and Daman and Diu","Ladakh","Lakshadweep","Nagaland"})
+    "Dadra and Nagar Haveli and Daman and Diu","Ladakh","Lakshadweep","Rajasthan"})
 RESOURCE = "9ef84268-d588-465a-a308-a864a43d0070"
 GOV = "https://data.gov.in/apis/" + RESOURCE
 

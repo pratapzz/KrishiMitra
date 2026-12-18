@@ -53,3 +53,10 @@ def test_fertilizer_snapshot(monkeypatch):
     report = mandi.fertilizers()
     assert report["saved"] and report["records"][0]["price"] == 266.50
     assert report["source"] == mandi.BULLETIN
+
+
+
+def test_market_includes_regions_without_yield_history():
+    states = mandi.options()["states"]
+    assert len(set(states)) == 36
+    assert {"Rajasthan", "Nagaland", "West Bengal"} <= set(states)

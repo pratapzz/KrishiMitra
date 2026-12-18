@@ -847,6 +847,11 @@ export const MorePage: React.FC<MorePageProps> = ({
             </span>
             <p>{t('app.disclaimer')}</p>
           </aside>
+
+          <footer lang="en" className="pb-gutter-lg text-center font-body text-body-md text-on-surface-muted">
+            Developed and maintained by<br />
+            <strong>Sujay Paul</strong> and <strong>Pratap Paul</strong>
+          </footer>
         </div>
       )}
     </div>
